@@ -1,7 +1,7 @@
 <script setup>
 import { computed, reactive, ref } from 'vue'
 import { ActionBar, Alert, Button, Card, Feedback, FormItem, Input, Link, Segmented, SettingRow, Switch, Tag } from '@myopenwrt/ui'
-import { Change, Operation, newRule, protocols, ruleError, ruleText } from '@/domain/network/configuration.js'
+import { Change, Operation, newRule, protocolName, protocols, ruleError } from '@/domain/network/configuration.js'
 import { downloadForwards } from '@/domain/network/forwards.js'
 import { subnet } from '@/domain/network/management.js'
 import { useDashboard } from '@/stores/dashboard.js'
@@ -47,6 +47,7 @@ function exportRules() {
 <template>
   <div class="equal forwards">
     <Card title="转发规则">
+      <template v-if="rules.length" #heading><small>{{rules.length}}</small></template>
       <template #actions>
         <div class="inline header-actions">
           <Button v-if="settings.zones" control-size="small" icon="FileUp" :size="14" :disabled="busy" @click="importing=true">导入配置</Button>
@@ -55,22 +56,24 @@ function exportRules() {
           <Link v-if="luci" external :href="luci+'admin/network/firewall/forwards'">LuCI</Link>
         </div>
       </template>
-      <div v-for="entry in rules" :key="entry.id" class="rule">
-        <div class="row">
-          <strong>{{entry.rule.name}}</strong>
-          <Switch :label="'启用 '+entry.rule.name" :disabled="busy" :checked="entry.rule.enabled"
-            @toggle="review(Change.EDIT,entry.id,{...entry.rule,enabled:$event})"/>
-        </div>
-        <small>{{ruleText(entry.rule)}}</small>
-        <div class="row">
-          <Tag :tone="entry.rule.enabled ? 'positive':'neutral'">{{entry.rule.enabled ? '已启用':'已停用'}}</Tag>
-          <div class="inline">
-            <Button variant="link" :disabled="busy" @click="edit(entry)">编辑</Button>
-            <Button variant="link" :disabled="busy" @click="review(Change.REMOVE,entry.id)">删除</Button>
+      <div v-if="rules.length" class="forward-list">
+        <div v-for="entry in rules" :key="entry.id" class="forward-item" :class="{inactive:!entry.rule.enabled}">
+          <div class="row forward-head">
+            <div class="inline forward-title">
+              <strong>{{entry.rule.name}}</strong>
+              <Tag :tone="entry.rule.enabled ? 'info' : 'neutral'">{{protocolName(entry.rule.proto)}}</Tag>
+            </div>
+            <div class="inline forward-controls">
+              <Button variant="link" :disabled="busy" @click="edit(entry)">编辑</Button>
+              <Button variant="link" :disabled="busy" @click="review(Change.REMOVE,entry.id)">删除</Button>
+              <Switch :label="'启用 '+entry.rule.name" :disabled="busy" :checked="entry.rule.enabled"
+                @toggle="review(Change.EDIT,entry.id,{...entry.rule,enabled:$event})"/>
+            </div>
           </div>
+          <code class="forward-target">WAN :{{entry.rule.external}} → {{entry.rule.address}}:{{entry.rule.internal}}</code>
         </div>
       </div>
-      <Feedback v-if="!rules.length" block>暂无端口转发规则</Feedback>
+      <Feedback v-else block>暂无端口转发规则</Feedback>
       <template #footer>
         <div v-if="settings.foreign">另有 {{settings.foreign}} 条规则由 LuCI 管理。</div>
         下级路由器处于路由模式时，需先转发至其 WAN 口 IP，再由下级路由器转发至内网终端。
@@ -108,9 +111,17 @@ function exportRules() {
 .forwards {align-items:start}
 .header-actions {flex-wrap:wrap;gap:var(--space-2)}
 .action-sep {width:1px;height:16px;background:var(--line);margin-inline:var(--space-1)}
-form,.rule {margin-top:var(--space-4)}
-.rule {display:grid;gap:var(--space-2);overflow-wrap:anywhere}
-.rule+.rule {border-top:1px solid var(--line);padding-top:var(--space-4)}
+form,.forward-list {margin-top:var(--space-4)}
+.forward-list {display:grid}
+.forward-item {display:grid;grid-template-columns:minmax(0,1fr);gap:var(--space-1);padding:var(--space-3) 0}
+.forward-item:first-child {padding-top:0}
+.forward-item+.forward-item {border-top:1px solid var(--line)}
+.forward-head {align-items:center;gap:var(--space-3);flex-wrap:wrap}
+.forward-title {flex:1 1 160px;min-width:0;flex-wrap:wrap;gap:var(--space-2)}
+.forward-title strong {font-size:var(--text-body);color:var(--ink);overflow-wrap:break-word}
+.forward-controls {margin-left:auto;gap:var(--space-3);flex-shrink:0}
+.forward-target {font-size:var(--text-caption);color:var(--secondary);overflow-wrap:anywhere}
+.forward-item.inactive .forward-title strong,.forward-item.inactive .forward-target {color:var(--muted)}
 .ports {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-3);margin-block:var(--space-4) var(--space-2)}
 form > :last-child {margin-top:var(--space-3)}
 </style>

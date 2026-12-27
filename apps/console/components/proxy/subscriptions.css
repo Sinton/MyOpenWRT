@@ -2,7 +2,7 @@
 .nodes {margin-top:var(--space-4);display:grid;gap:9px}
 .profiles .stack {min-width:0}
 .profiles .proxy .setting-row {margin-top:7px;font-size:var(--text-label)}
-.profiles-detail h2,.profile-entry strong,.group-list strong,.rule div,.rule span,.modal-content p {overflow-wrap:anywhere}
+.profiles-detail h2,.profile-entry strong,.group-list strong,.rules .rule div,.rules .rule span,.modal-content p {overflow-wrap:anywhere}
 .profiles-detail h2,.profile-entry strong {min-width:0}
 .activate .inline,.untested {flex-shrink:0}
 .profiles-detail .setting-row span {max-width:65%}
@@ -31,11 +31,11 @@
 .source-form .row {margin-bottom:9px}
 .file-zone {position:relative;display:flex;flex-direction:column;align-items:center;gap:10px;padding:26px 10px;background:var(--soft);border:1px dashed var(--muted);border-radius:var(--radius-md)}
 .file-zone input {position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}
-.rule {display:grid;grid-template-columns:48px minmax(0,1fr) 26%;gap:var(--space-3);padding:14px 0;align-items:center;border-bottom:1px solid var(--line)}
-.rule-title {color:var(--muted);font-size:var(--text-caption);padding-top:var(--space-5)}
-.rule:not(.rule-title)>span:last-child {color:var(--accent);font-size:var(--text-label);text-align:right}
-.rule-title span:last-child {text-align:right}
-.rule p {margin-top:var(--space-1)}
+.rules .rule {display:grid;grid-template-columns:48px minmax(0,1fr) 26%;gap:var(--space-3);padding:14px 0;align-items:center;border-bottom:1px solid var(--line)}
+.rules .rule-title {color:var(--muted);font-size:var(--text-caption);padding-top:var(--space-5)}
+.rules .rule:not(.rule-title)>span:last-child {color:var(--accent);font-size:var(--text-label);text-align:right}
+.rules .rule-title span:last-child {text-align:right}
+.rules .rule p {margin-top:var(--space-1)}
 .group-list article {padding:18px 0;border-bottom:1px solid var(--line)}
 .group-list p {margin-top:10px;font-size:var(--text-label);color:var(--secondary);line-height:1.9;overflow-wrap:anywhere}
 @media(max-width:1080px){
@@ -46,8 +46,8 @@
   .profile-list {display:grid;gap:var(--space-3)}
   .profile-entry {margin:0}
   .activate {padding:var(--space-3)}
-  .rule {grid-template-columns:32px minmax(0,1fr) 25%;gap:7px}
-  .rule p {font-size:var(--text-label)}
+  .rules .rule {grid-template-columns:32px minmax(0,1fr) 25%;gap:7px}
+  .rules .rule p {font-size:var(--text-label)}
   .profile-list .track {margin:var(--space-2) 0 0}
   .profile-tools .icon {width:36px;height:36px}
 }

@@ -98,7 +98,10 @@ onBeforeUnmount(()=>{
         <time class="term-time">{{entry.timeLabel}}</time>
         <span class="term-level" :data-level="entry.level">{{entry.levelCode}}</span>
         <span class="term-tag">{{entry.tag}}:</span>
-        <span class="term-body"><AnsiText :segments="entry.bodySegments"/></span>
+        <span class="term-body">
+          <span v-if="!entry.explanation.unknown" class="term-summary">{{entry.explanation.title}}</span>
+          <span class="term-raw"><AnsiText :segments="entry.bodySegments"/></span>
+        </span>
       </div>
     </div>
 
@@ -166,6 +169,21 @@ onBeforeUnmount(()=>{
 .term-level[data-level=info] {color:var(--teal)}
 .term-tag {color:var(--secondary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .term-body {color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.term-summary {
+  display:inline-block;
+  margin-right:var(--space-2);
+  padding:0 6px;
+  border-radius:4px;
+  background:var(--soft);
+  color:var(--ink);
+  font-family:var(--font-sans);
+  font-size:var(--text-xs);
+  font-weight:var(--weight-medium);
+  line-height:1.5;
+  vertical-align:baseline;
+}
+.log-row[data-level=error] .term-summary {background:var(--danger-soft);color:var(--danger)}
+.log-row[data-level=warn] .term-summary {background:var(--warning-soft);color:var(--warning)}
 
 .floating-detail {
   position:absolute;

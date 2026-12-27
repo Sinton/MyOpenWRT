@@ -70,12 +70,7 @@ function exportRules() {
           </div>
         </div>
       </div>
-      <Feedback v-if="!rules.length" block>
-        暂无端口转发规则
-        <template v-if="settings.zones" #action>
-          <Button control-size="small" icon="FileUp" :size="14" :disabled="busy" @click="importing=true">导入配置文件</Button>
-        </template>
-      </Feedback>
+      <Feedback v-if="!rules.length" block>暂无端口转发规则</Feedback>
       <template #footer>
         <div v-if="settings.foreign">另有 {{settings.foreign}} 条规则由 LuCI 管理。</div>
         下级路由器处于路由模式时，需先转发至其 WAN 口 IP，再由下级路由器转发至内网终端。

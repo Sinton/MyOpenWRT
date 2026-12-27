@@ -7,6 +7,10 @@ const props = defineProps({data:Object,luci:String,busy:Boolean,failure:String,t
 const target = ref('')
 const tool = ref(probes[0].value)
 const expanded = ref(false)
+const routeSections = [
+  ['ipv4', 'IPv4'],
+  ['ipv6', 'IPv6']
+]
 const current = computed(()=>props.output?.tool===tool.value && props.output.target===target.value)
 const testing = ref(false)
 async function run() {
@@ -29,7 +33,7 @@ async function run() {
       </form>
       <template v-if="current">
         <Alert :type="output.success ? 'success':'warning'">{{output.target}} · {{output.success ? '执行完成':'诊断未通过'}}</Alert>
-        <pre>{{output.text}}</pre>
+        <pre class="diag-output">{{output.text}}</pre>
       </template>
     </Card>
     <div class="stack">
@@ -38,11 +42,13 @@ async function run() {
       <template #actions><Link v-if="luci" external :href="luci+'admin/status/realtime/connections'">连接跟踪</Link></template>
       <SettingRow label="跟踪连接数" :value="data.connections && data.maximum ? data.connections+' / '+data.maximum : '不可用'"/>
       <Disclosure v-model="expanded" label="内核路由表">
-        <template v-for="key in ['ipv4','ipv6']" :key="key">
-          <small>{{key.toUpperCase()}}</small>
-          <Feedback v-if="!data[key].success" state="error">无法读取路由表</Feedback>
-          <pre v-else>{{data[key].text || '暂无路由'}}</pre>
-        </template>
+        <div class="route-list">
+          <section v-for="[key, label] in routeSections" :key="key" class="route-section">
+            <strong class="route-heading">{{label}}</strong>
+            <Feedback v-if="!data[key].success" state="error">无法读取路由表</Feedback>
+            <pre v-else class="diag-output">{{data[key].text || '暂无路由'}}</pre>
+          </section>
+        </div>
       </Disclosure>
       <template #footer><Link v-if="luci" external :href="luci+'admin/status/routes'">完整路由表</Link></template>
     </Card>
@@ -51,6 +57,9 @@ async function run() {
 </template>
 <style scoped>
 .equal {align-items:start}
-pre {white-space:pre-wrap;overflow-wrap:anywhere;background:var(--soft);padding:var(--space-3);border-radius:var(--radius-md);font-size:var(--text-caption)}
+.route-list {display:grid;gap:var(--space-3)}
+.route-section {display:grid;gap:var(--space-2)}
+.route-heading {font-size:var(--text-label);color:var(--secondary);font-weight:var(--weight-medium)}
+.diag-output {margin:0;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--soft);padding:var(--space-3);border-radius:var(--radius-md);font-family:var(--font-mono);font-size:var(--text-caption);line-height:1.65;color:var(--ink)}
 form {margin-bottom:var(--space-4)}
 </style>

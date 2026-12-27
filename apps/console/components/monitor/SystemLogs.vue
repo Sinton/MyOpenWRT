@@ -1,12 +1,12 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
-import { Button, Card, Dropdown, Feedback, FilterChip, Link, Pagination, Search, Segmented, Skeleton, Switch } from '@myopenwrt/ui'
+import { Button, Card, Dropdown, Feedback, Link, Pagination, Search, Segmented, Skeleton, Switch } from '@myopenwrt/ui'
 import { AUTO_REFRESH_SECONDS } from '@/composables/useSystemLogs.js'
 import { useDashboard } from '@/stores/dashboard.js'
 import { clockTime } from '@/domain/monitor/telemetry.js'
-import { countAlerts, filterLogEntries, formatLogsForCopy, LOG_PAGE_SIZE, LogCategory, logCategoryOptions,
-  LogTab, logTabOptions } from '@/domain/monitor/logs.js'
-import { copyMessage, matchingMessages, messageTypes } from '@/domain/monitor/messages.js'
+import { ALL_LOG_LEVELS, filterLogEntries, formatLogsForCopy, LOG_PAGE_SIZE, LogCategory, logCategoryOptions,
+  LogLevel, logLevelOptions, LogTab, logTabOptions } from '@/domain/monitor/logs.js'
+import { copyMessage, matchingMessages, messageTypes, Tone } from '@/domain/monitor/messages.js'
 import LogStream from './LogStream.vue'
 import LinkEvents from './LinkEvents.vue'
 import MessageList from './MessageList.vue'
@@ -15,7 +15,7 @@ const props = defineProps({events:{type:Array,default:()=>[]},luci:String,stamp:
 const tab = defineModel('tab',{type:String,required:true})
 const {center,notify} = useDashboard()
 const category = ref(LogCategory.ALL)
-const alertsOnly = ref(false)
+const level = ref(ALL_LOG_LEVELS)
 const expanded = ref('')
 const newestFirst = ref(true)
 const query = ref('')
@@ -24,6 +24,12 @@ const copying = ref(false)
 const inbox = computed(()=>tab.value===LogTab.INBOX)
 const entries = computed(()=>center.logs[tab.value] ?? [])
 const kernel = computed(()=>tab.value===LogTab.KERNEL)
+const inboxToneByLevel = {
+  [LogLevel.ERROR]: Tone.ERROR,
+  [LogLevel.WARN]: Tone.WARN,
+  [LogLevel.NOTICE]: Tone.INFO,
+  [LogLevel.INFO]: Tone.OK
+}
 const tabReady = computed(()=>{
   if (tab.value===LogTab.EVENTS) { return true }
   if (inbox.value) {
@@ -31,18 +37,18 @@ const tabReady = computed(()=>{
   }
   return Object.hasOwn(center.logs,tab.value)
 })
-const hasFilters = computed(()=>category.value!==LogCategory.ALL || query.value || alertsOnly.value)
+const hasFilters = computed(()=>category.value!==LogCategory.ALL || query.value || level.value!==ALL_LOG_LEVELS)
 const options = computed(()=>inbox.value ? messageTypes : logCategoryOptions)
 
 function reset() {
   category.value = LogCategory.ALL
-  alertsOnly.value = false
+  level.value = ALL_LOG_LEVELS
   query.value = ''
   page.value = 1
   expanded.value = ''
 }
 watch(tab,reset)
-watch([category,query,alertsOnly,newestFirst],()=>{
+watch([category,query,level,newestFirst],()=>{
   page.value = 1
   expanded.value = ''
 },{flush:'sync'})
@@ -52,14 +58,20 @@ watch(()=>center.focusKey,key=>{
   reset()
   if (!key) { center.focusKey=null }
 },{immediate:true,flush:'sync'})
-const matches = computed(()=>{
+const filtered = computed(()=>{
   if (inbox.value) {
-    return matchingMessages(center.messages,category.value,query.value)
+    const matched = matchingMessages(center.messages,category.value,query.value)
+    if (level.value===ALL_LOG_LEVELS) { return matched }
+    const targetTone = inboxToneByLevel[level.value]
+    return targetTone ? matched.filter(entry=>entry.tone===targetTone) : []
   }
-  return filterLogEntries(entries.value,{category:category.value,query:query.value,newestFirst:newestFirst.value})
+  return filterLogEntries(entries.value,{
+    category:category.value,
+    level:level.value,
+    query:query.value,
+    newestFirst:newestFirst.value
+  })
 })
-const alertCount = computed(()=>countAlerts(matches.value))
-const filtered = computed(()=>alertsOnly.value ? matches.value.filter(entry=>entry.isAlert) : matches.value)
 const pages = computed(()=>Math.ceil(filtered.value.length/LOG_PAGE_SIZE))
 const paged = computed(()=>filtered.value.slice((page.value-1)*LOG_PAGE_SIZE,page.value*LOG_PAGE_SIZE))
 watch(pages,count=>{ page.value=Math.max(1,Math.min(count || 1,page.value)) })
@@ -107,7 +119,7 @@ async function copyFiltered() {
       <div class="toolbar">
         <Search class="log-search" control-size="middle" v-model="query" :label="inbox ? '搜索事件' : '搜索日志'" :placeholder="inbox ? '搜索事件、网口或服务' : '搜索进程、网口或日志'"/>
         <Dropdown control-size="middle" v-if="!kernel" label="日志分类" :options="options" v-model="category"/>
-        <FilterChip v-model="alertsOnly" :count="alertCount" aria-label="仅看警告 / 错误">警告 / 错误</FilterChip>
+        <Dropdown control-size="middle" label="日志级别" :options="logLevelOptions" v-model="level"/>
         <small v-if="!center.error && tabReady" class="summary">{{summary}}</small>
       </div>
       <Feedback v-if="center.error" state="error">{{center.error}}

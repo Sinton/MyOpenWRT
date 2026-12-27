@@ -99,8 +99,7 @@ function closeMenu() {
     <header>
       <button class="icon mobile" ref="menuOpen" aria-label="打开菜单" @click="state.menu=true"><Icon name="Menu" :size="22"/></button>
       <h1>{{state.page===LivePage.PORTS ? activeNav : state.page}}</h1>
-      <Tag v-if="!live && state.page===Page.PROXY" tone="neutral">配置管理</Tag>
-      <Tag v-else-if="!live" tone="preview">模拟数据</Tag>
+      <Tag v-if="!monitor && state.page!==Page.PROXY" tone="preview">模拟数据</Tag>
       <div class="tools">
         <span v-if="monitor" class="health" :class="{warn:monitor.error || !monitor.sample}"><StatusDot :tone="monitor.error || !monitor.sample ? 'warning' : 'positive'" glow>{{monitor.status}}</StatusDot></span>
         <button v-else class="health" :class="{warn:!normal}" @click="navigate(Page.DIAG)"><StatusDot :tone="normal ? 'positive' : 'warning'" glow>{{summary}}</StatusDot></button>

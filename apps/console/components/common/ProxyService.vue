@@ -4,7 +4,7 @@ import { Alert, Button, Card, Icon, Progress, SettingRow, StatusDot } from '@myo
 import { useDashboard } from '@/stores/dashboard.js'
 import { Page, Panel } from '@/domain/dashboard.js'
 
-const { state, profile, selectedNode, open, navigate, proxyRuntime, toggleProxy, probeDelays, releaseProbe, nodeDelay, locked } = useDashboard()
+const { state, profile, selectedNode, open, navigate, proxyRuntime, toggleProxy, probeDelays, releaseProbe, nodeDelay, locked, mutating } = useDashboard()
 defineProps({ deviceMode: Boolean })
 
 const stopping = computed(()=>proxyRuntime.running || proxyRuntime.tproxy)
@@ -31,7 +31,7 @@ const currentDelay = computed(() => nodeDelay(selectedNode.value?.id))
   <template v-if="profile">
     <SettingRow><span>当前配置</span><strong class="truncate">{{profile.name}}</strong></SettingRow>
     <button v-if="selectedNode && state.page===Page.HOME" type="button" class="node row"
-      :disabled="!!state.busy || locked" @click="open(Panel.NODES)">
+      :disabled="!!state.busy || mutating" @click="open(Panel.NODES)">
       <strong class="truncate">{{selectedNode.name}}</strong>
       <small :class="currentDelay.cls">{{currentDelay.text}}</small>
       <Icon name="ChevronDown" :size="16"/>

@@ -23,6 +23,10 @@ export function createSubscriptions(state, log) {
   const selectedNode = computed(() => profile.value?.nodes.find(node => node.id === profile.value.selected))
   const queue = createProxyQueue()
   const queued = queue.pending
+  const mutating = computed(() =>
+    !library.ready || library.loading || library.saving ||
+    proxyRuntime.busy === 'toggle' || proxyRuntime.busy === 'switch' || queue.profiles.size > 0
+  )
   const locked = computed(()=>queued.value || !!proxyRuntime.busy || !library.ready || library.loading || library.saving)
   const canQueue = computed(()=>!state.busy && library.ready && !library.loading && (queued.value || !locked.value))
   const updateState = id=>queue.profiles.get(id)
@@ -326,7 +330,7 @@ export function createSubscriptions(state, log) {
   }
 
   return {
-    profile, editing, selectedNode, choose, library, locked, canQueue, queued, updateState, probeState, loadSubscriptions: load,
+    profile, editing, selectedNode, choose, library, locked, mutating, canQueue, queued, updateState, probeState, loadSubscriptions: load,
     activate: select, saveSubscription: save, removeSubscription: remove, refreshSubscription: refresh,
     subscriptionAddress: id => addresses[id],
     proxyRuntime, syncProxy, toggleProxy, probeDelays, releaseProbe, nodeDelay

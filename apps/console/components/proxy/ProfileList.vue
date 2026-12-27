@@ -4,7 +4,7 @@ import { Panel, clock } from '@/domain/dashboard.js'
 import { Source } from '@/domain/proxy/profiles.js'
 import { useDashboard } from '@/stores/dashboard.js'
 import SubscriptionUsage from './SubscriptionUsage.vue'
-const { state, open, activate, profile, library, locked, canQueue, updateState, queued, loadSubscriptions, refreshSubscription } = useDashboard()
+const { state, open, activate, profile, library, locked, mutating, canQueue, updateState, queued, loadSubscriptions, refreshSubscription } = useDashboard()
 const sourceLabels = {
   [Source.FILE]: '本地配置', [Source.URL]: 'URL 订阅'
 }
@@ -25,7 +25,7 @@ function updated(value) {
     <template #action><Button variant="link" :disabled="library.saving || queued" @click="loadSubscriptions">重新载入</Button></template>
   </Alert>
   <article v-for="item in state.profiles" :key="item.id" class="profile-entry" :class="{chosen:item.id===profile?.id}">
-    <SelectableItem plain class="activate" :aria-label="'切换订阅 '+item.name" :disabled="!!state.busy || locked" :selected="item.id===profile?.id" @click="activate(item)">
+    <SelectableItem plain class="activate" :aria-label="'切换订阅 '+item.name" :disabled="!!state.busy || mutating" :selected="item.id===profile?.id" @click="activate(item)">
       <span class="row">
         <strong>{{item.name}}</strong>
         <StatusDot v-if="item.id===profile?.id" tone="info" class="live">已选中</StatusDot>

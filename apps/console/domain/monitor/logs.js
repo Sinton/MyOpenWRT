@@ -43,6 +43,25 @@ export const LogLevel = Object.freeze({
   DEBUG: 'debug'
 })
 
+export const ALL_LOG_LEVELS = 'all'
+
+export const logLevelOptions = Object.freeze([
+  { value: ALL_LOG_LEVELS, label: '全部级别' },
+  { value: LogLevel.ERROR, label: 'ERROR' },
+  { value: LogLevel.WARN, label: 'WARN' },
+  { value: LogLevel.NOTICE, label: 'NOTICE' },
+  { value: LogLevel.INFO, label: 'INFO' },
+  { value: LogLevel.DEBUG, label: 'DEBUG' }
+])
+
+const LEVEL_CODES = Object.freeze({
+  [LogLevel.ERROR]: 'ERROR',
+  [LogLevel.WARN]: 'WARN',
+  [LogLevel.NOTICE]: 'NOTICE',
+  [LogLevel.INFO]: 'INFO',
+  [LogLevel.DEBUG]: 'DEBUG'
+})
+
 const CATEGORY_LABELS = Object.freeze(
   Object.fromEntries(logCategoryOptions.map(item => [item.value, item.label]))
 )
@@ -252,6 +271,7 @@ export function normalizeLogEntries(rawEntries, source = LogTab.SYSLOG) {
       timeLabel,
       uptimeLabel: isKernelSource && timeLabel!=='—' ? '开机后 '+timeLabel.slice(1,-1)+' 秒' : '',
       level,
+      levelCode: LEVEL_CODES[level] ?? LEVEL_CODES[LogLevel.INFO],
       levelLabel: LEVEL_LABELS[level] ?? LEVEL_LABELS[LogLevel.INFO],
       isAlert: level === LogLevel.ERROR || level === LogLevel.WARN,
       tag,
@@ -276,6 +296,7 @@ export function countAlerts(entries) {
 
 export function filterLogEntries(entries, {
   category = LogCategory.ALL,
+  level = ALL_LOG_LEVELS,
   alertsOnly = false,
   query = '',
   newestFirst = true
@@ -288,13 +309,16 @@ export function filterLogEntries(entries, {
     if (category !== LogCategory.ALL && entry.category !== category) {
       return false
     }
+    if (level !== ALL_LOG_LEVELS && entry.level !== level) {
+      return false
+    }
     if (alertsOnly && !entry.isAlert) {
       return false
     }
     if (!term) {
       return true
     }
-    const haystack = `${entry.timeLabel} ${entry.levelLabel} ${entry.tag} ${entry.raw} ${entry.explanation?.title ?? ""} ${entry.explanation?.advice ?? ""}`.toLowerCase()
+    const haystack = `${entry.timeLabel} ${entry.levelCode ?? ''} ${entry.levelLabel} ${entry.tag} ${entry.raw} ${entry.explanation?.title ?? ""} ${entry.explanation?.advice ?? ""}`.toLowerCase()
     return haystack.includes(term)
   })
   if (newestFirst) {

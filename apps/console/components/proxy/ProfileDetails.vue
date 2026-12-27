@@ -5,7 +5,7 @@ import { ref, computed, watch } from 'vue'
 import { useDashboard } from '@/stores/dashboard.js'
 import { Source, View, Limits } from '@/domain/proxy/profiles.js'
 import SubscriptionUsage from './SubscriptionUsage.vue'
-const { state, profile, locked, canQueue, probeState, choose, proxyRuntime, probeDelays, nodeDelay } = useDashboard()
+const { state, profile, locked, mutating, canQueue, probeState, choose, proxyRuntime, probeDelays, nodeDelay } = useDashboard()
 const tab = ref(View.SERVERS)
 const query = ref('')
 const page = ref(1)
@@ -72,7 +72,7 @@ const details = computed(() => {
     </Feedback>
     <div v-else-if="tab===View.SERVERS" class="nodes">
       <div v-for="node in sliced" :key="node.id" class="node-line">
-        <NodeOption :node="node" :delay="nodeDelay(node.id)" :disabled="!!state.busy || locked"
+        <NodeOption :node="node" :delay="nodeDelay(node.id)" :disabled="!!state.busy || mutating"
           :selected="profile.selected===node.id" @click="choose(node)"/>
         <Button v-if="proxyRuntime.probeBatch && node.supported!==false" variant="link"
           :label="'测速 '+node.name" :disabled="!canQueue" :busy="!!probeState(node.id)" @click="probeDelays(node.id)">测速</Button>

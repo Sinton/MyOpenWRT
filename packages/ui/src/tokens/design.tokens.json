@@ -2,6 +2,7 @@
   "foundation": {
     "typography": {
       "font-sans": "\"Segoe UI Variable Text\",\"Segoe UI\",\"PingFang SC\",\"Microsoft YaHei UI\",\"Microsoft YaHei\",sans-serif",
+      "font-mono": "ui-monospace,\"Cascadia Mono\",\"SFMono-Regular\",Consolas,\"Liberation Mono\",Menlo,\"PingFang SC\",\"Microsoft YaHei UI\",monospace",
       "text-xs": "11px",
       "text-caption": "12px",
       "text-label": "13px",

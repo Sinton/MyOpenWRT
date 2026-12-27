@@ -1,6 +1,7 @@
 .shell,.shell * {box-sizing:border-box}
 :where(.shell) h1,:where(.shell)  h2,:where(.shell)  p {margin:0}
 .shell {font:var(--text-body)/1.5 var(--font-sans);font-variant-numeric:tabular-nums}
+:where(.shell) pre,:where(.shell) code {font-family:var(--font-mono)}
 :where(.shell) button,:where(.shell) select {font:inherit;color:inherit;cursor:pointer;border:none;background:none;padding:0}
 :where(.shell) button {transition:opacity var(--motion-fast)}
 :where(.shell) button:disabled,:where(.shell) select:disabled {cursor:not-allowed;opacity:.55}

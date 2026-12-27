@@ -89,7 +89,7 @@ function exportRules() {
         </FormItem>
         <Segmented v-model="draft.proto" label="传输协议" :options="protocols" :disabled="busy"/>
         <FormItem label="目标设备 IP" v-slot="{control}">
-          <Input v-bind="control" v-model.trim="draft.address" :placeholder="subnet(settings.snapshot.lan)+'…'" :disabled="busy" inputmode="decimal"/>
+          <Input v-bind="control" v-model.trim="draft.address" :placeholder="subnet(settings.snapshot.lan)+'XXX'" :disabled="busy" inputmode="decimal"/>
         </FormItem>
         <div class="ports">
           <FormItem v-for="[key,label] in fields" :key="key" :label="label" v-slot="{control}">

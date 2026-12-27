@@ -1,7 +1,7 @@
 <script setup>
 import { computed } from 'vue'
 import { ActionBar, Button, Modal, SettingRow } from '@myopenwrt/ui'
-import { Panel, appVersion, clock, device, routerSample } from '@/domain/dashboard.js'
+import { Panel, appVersionLabel, clock, device, routerSample } from '@/domain/dashboard.js'
 import { useDashboard } from '@/stores/dashboard.js'
 import NodeSelector from '@/components/proxy/NodeSelector.vue'
 import ToolDirectory from '@/components/tools/ToolDirectory.vue'
@@ -17,7 +17,7 @@ const descriptions = {
   [Panel.DIAL]: '模拟重新建立 PPPoE 连接，不会中断家庭网络。',
   [Panel.REBOOT]: '模拟重启将重置页面内的运行时间，不会重启真实设备。',
   [Panel.RESTORE]: '使用本次会话中的备份覆盖当前模拟配置。',
-  [Panel.UPDATE]: 'MyOpenWRT ' + appVersion + ' · 基于 ' + device.firmware + '。当前为离线原型，未连接路由器，无法检查或安装更新。',
+  [Panel.UPDATE]: 'MyOpenWRT ' + appVersionLabel + ' · 基于 ' + device.firmware + '。当前为离线原型，未连接路由器，无法检查或安装更新。',
   [Panel.MESH]: 'BE 3600 Pro 使用 WAN 口连接 MyOpenWRT 的 LAN1。Wi-Fi、Mesh 和终端权限继续在小米路由器上管理。'
 }
 const confirmable = computed(() => [Panel.REBOOT,Panel.DIAL,Panel.RESTORE].includes(state.panel))

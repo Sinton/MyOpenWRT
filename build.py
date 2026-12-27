@@ -211,6 +211,9 @@ def main():
     print("JavaScript syntax checks passed", flush=True)
     run("exec", "node", "--test",
         "tests/ui/ui.test.js", "tests/frontend/state.test.js", "tests/frontend/architecture.test.js")
+    from builder.archive import git_short_hash
+
+    os.environ["VITE_GIT_HASH"] = os.environ.get("VITE_GIT_HASH") or (git_short_hash(ROOT) or "")
     os.environ["VITE_LUCI_ORIGIN"] = args.luci_origin or ""
     os.environ["VITE_ROUTER_SNAPSHOT"] = ""
     if args.snapshot_source:

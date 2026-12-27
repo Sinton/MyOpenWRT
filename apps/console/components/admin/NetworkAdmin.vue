@@ -38,7 +38,7 @@ async function prepareLease(row,edit=false) {
   await nextTick()
   leaseForm.value?.querySelector('[name="ip"]')?.focus()
 }
-const leaseFields = [['name','主机名','可选'],['ip','IP 地址',prefix+'…'],['mac','MAC 地址','XX:XX:XX:XX:XX:XX']]
+const leaseFields = [['name','主机名','可选'],['ip','IP 地址',prefix+'XXX'],['mac','MAC 地址','XX:XX:XX:XX:XX:XX']]
 const links = [['LAN 地址与接口','network/network'],['DHCP 服务器','network/dhcp'],['端口转发','network/firewall/forwards'],['流量分载','network/firewall/zones']]
 const dnsLinks = [['DNS 转发','network/dns'],['IPv6 接口','network/network'],['静态路由','network/routes']]
 const wireless = [['无线设置','network/wireless'],['信道分析','status/channel_analysis'],['无线统计','status/realtime/wireless']]

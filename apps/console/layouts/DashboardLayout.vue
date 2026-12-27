@@ -1,7 +1,7 @@
 <script setup>
 import { Button, Icon, Link, Mask, StatusDot, Tag, Toast } from '@myopenwrt/ui'
 import { ref, provide, computed, watch } from 'vue'
-import { Page, Panel, appVersion, device, portNames, ranges, routerDisplayNames } from '@/domain/dashboard.js'
+import { Page, Panel, appGitHash, appVersion, device, portNames, ranges, routerDisplayNames } from '@/domain/dashboard.js'
 import { dashboardKey, createDashboard } from '@/stores/dashboard.js'
 import DashboardDialogs from './DashboardDialogs.vue'
 import { previewViews } from '@/views/preview.js'
@@ -90,7 +90,8 @@ function closeMenu() {
       <div>
         <strong>{{modelLabel}}</strong>
         <small v-if="firmware">{{firmware}}</small>
-        <small>MyOpenWRT {{appVersion}}</small>
+        <small class="side-version">MyOpenWRT {{appVersion}}</small>
+        <small v-if="appGitHash" class="side-commit">git commit: <code>{{appGitHash}}</code></small>
       </div>
     </div>
   </aside>
@@ -124,7 +125,20 @@ function closeMenu() {
 .nav-group a {display:flex;align-items:center;gap:var(--space-3);color:var(--muted);padding:0 var(--space-4);height:45px;border-radius:var(--radius-md);text-decoration:none}
 .nav-group a:hover {background:var(--soft);color:var(--ink)}
 .nav-group small {margin-left:auto;font-size:var(--text-xs)}
+.side-device>div {min-width:0}
+.side-version,.side-commit {white-space:nowrap}
+.side-commit code {font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:var(--text-xs);padding:1px 5px;border-radius:4px;background:var(--soft);color:var(--secondary);line-height:1.35}
+@media(max-width:1240px){
+  .side-device small {font-size:var(--text-xs)}
+}
 @media(max-width:1080px){
   .nav-group a,.nav-group button {gap:var(--space-2);padding-inline:var(--space-2)}
+}
+@media(max-height:840px){
+  .brand {height:72px}
+  .nav-group {padding:var(--space-3) 0;gap:4px}
+  .nav-group+.nav-group {padding-top:var(--space-3)}
+  .nav-group a,.nav-group button {height:42px}
+  .side-device {padding-block:var(--space-4) var(--space-5)}
 }
 </style>

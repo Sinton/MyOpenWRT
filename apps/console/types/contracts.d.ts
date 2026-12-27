@@ -183,3 +183,9 @@ export interface ParsedHashRoute {
   networkTab?: string
   systemTab?: string
 }
+
+declare global {
+  const __MYOPENWRT_VERSION__: string | undefined
+  const __MYOPENWRT_GIT_HASH__: string | undefined
+}
+

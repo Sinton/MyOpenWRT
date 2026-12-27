@@ -15,7 +15,19 @@ export const Protocol = Object.freeze({ PPP: 'PPPoE', AUTO: 'DHCP', STATIC: 'STA
 export const Scenario = Object.freeze({
   OK: '正常连接', SLOW: 'WAN 降至百兆', DOWN: '宽带断开', NODE: '代理节点超时'
 })
+const GIT_HASH_RE = /^[0-9a-f]{6,40}$/i
+export const SHORT_GIT_HASH_LEN = 6
+export function normalizeGitHash(gitHash) {
+  const value = typeof gitHash === 'string' ? gitHash.trim().toLowerCase() : ''
+  return GIT_HASH_RE.test(value) ? value.slice(0, SHORT_GIT_HASH_LEN) : ''
+}
 export const appVersion = typeof __MYOPENWRT_VERSION__ === 'string' ? __MYOPENWRT_VERSION__ : '0.1.0-rc.1'
+export const appGitHash = typeof __MYOPENWRT_GIT_HASH__ === 'string' ? normalizeGitHash(__MYOPENWRT_GIT_HASH__) : ''
+export function formatAppVersion(version = appVersion, gitHash = appGitHash) {
+  const shortHash = normalizeGitHash(gitHash)
+  return shortHash ? `${version} (git commit: ${shortHash})` : version
+}
+export const appVersionLabel = formatAppVersion()
 export const device = Object.freeze({
   name: 'MyOpenWRT', model: '小米 R4A 千兆版', topologyName: 'Xiaomi 路由器 4A 千兆版',
   firmware: 'OpenWrt 25.12.7', platform: 'MediaTek MT7621A', lan: '192.168.88.1',

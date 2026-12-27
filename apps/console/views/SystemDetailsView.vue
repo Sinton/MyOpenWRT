@@ -1,7 +1,7 @@
 <script setup>
 import { computed } from 'vue'
 import { Button, Card, Icon, SettingRow, Switch } from '@myopenwrt/ui'
-import { Page } from '@/domain/dashboard.js'
+import { Page, appVersionLabel } from '@/domain/dashboard.js'
 import { duration, memorySize } from '@/domain/monitor/telemetry.js'
 import { useDashboard } from '@/stores/dashboard.js'
 import MacAddress from '@/components/common/MacAddress.vue'
@@ -14,7 +14,8 @@ const info = computed(() => {
   const {system,version,uptime} = props.sample
   return [
     ['主机名',system?.hostname], ['硬件型号',system?.model], ['处理器',system?.processor],
-    ['固件版本','OpenWrt '+version], ['构建版本',system?.revision], ['内核版本',system?.kernel],
+    ['固件版本','OpenWrt '+version], ['控制台版本','MyOpenWRT '+appVersionLabel],
+    ['构建版本',system?.revision], ['内核版本',system?.kernel],
     ['目标平台',system?.target], ['运行时间',duration(uptime)], ['LAN 地址',props.address]
   ]
 })

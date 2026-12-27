@@ -3,6 +3,7 @@ import vue from '@vitejs/plugin-vue'
 import { viteSingleFile } from 'vite-plugin-singlefile'
 import { resolve } from 'node:path'
 import { readFileSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
 import { tokensToCss } from './packages/ui/src/tokens/tokensToCss.js'
 
 const targets = {
@@ -32,7 +33,28 @@ const targets = {
   }
 }
 
+const SHORT_HASH_LEN = 6
+const GIT_HASH_RE = /^[0-9a-f]{6,40}$/
+
+function resolveGitShortHash() {
+  const fromEnv = (process.env.VITE_GIT_HASH || '').trim().toLowerCase()
+  if (GIT_HASH_RE.test(fromEnv)) {
+    return fromEnv.slice(0, SHORT_HASH_LEN)
+  }
+  try {
+    const commit = execFileSync('git', ['rev-parse', '--verify', 'HEAD'], {
+      cwd: resolve('.'),
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore']
+    }).trim().toLowerCase()
+    return /^[0-9a-f]{40}$/.test(commit) ? commit.slice(0, SHORT_HASH_LEN) : ''
+  } catch {
+    return ''
+  }
+}
+
 const appVersion = JSON.parse(readFileSync(resolve('package.json'), 'utf8')).version
+const appGitHash = resolveGitShortHash()
 const tokenPath = resolve('packages/ui/src/tokens/design.tokens.json')
 const tokenModule = 'virtual:design-tokens.css'
 
@@ -60,7 +82,10 @@ export default defineConfig(({ mode }) => {
   return {
     root: target.root,
     envDir: resolve('.'),
-    define: { __MYOPENWRT_VERSION__: JSON.stringify(appVersion) },
+    define: {
+      __MYOPENWRT_VERSION__: JSON.stringify(appVersion),
+      __MYOPENWRT_GIT_HASH__: JSON.stringify(appGitHash)
+    },
     resolve: {
       alias: [
         { find: '@myopenwrt/ui/tokens', replacement: tokenPath },

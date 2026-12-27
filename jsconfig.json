@@ -1,0 +1,27 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "checkJs": true,
+    "allowJs": true,
+    "noEmit": true,
+    "baseUrl": ".",
+    "paths": {
+      "@myopenwrt/ui": ["./packages/ui/src/index.js"],
+      "@myopenwrt/ui/tokens": ["./packages/ui/src/tokens/design.tokens.json"],
+      "@/*": ["./apps/console/*"]
+    }
+  },
+  "include": [
+    "packages/ui/src/**/*.js",
+    "apps/console/**/*.js",
+    "apps/console/**/*.d.ts",
+    "vite.config.js"
+  ],
+  "exclude": [
+    "node_modules",
+    "dist",
+    "output"
+  ]
+}

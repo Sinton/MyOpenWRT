@@ -1,0 +1,36 @@
+name: yan-r4a
+services:
+  builder:
+    image: ${R4A_BUILDER_IMAGE:-yan-r4a:bookworm}
+    build:
+      context: ./docker
+      args:
+        BASE_IMAGE: ${R4A_BASE_IMAGE:-debian:bookworm-slim@sha256:89752e4ca018819124905ecbc6990f385c0e2aab3b7cf7ccb104d7ad3fc5ab5b}
+    user: "${R4A_UID:-1000}:${R4A_GID:-1000}"
+    network_mode: none
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs:
+      - /work:exec,nosuid,nodev,size=2147483648,mode=1777
+      - /tmp:exec,nosuid,nodev,size=268435456,mode=1777
+    volumes:
+      - type: bind
+        source: ./builder
+        target: /builder
+        read_only: true
+        bind: {create_host_path: false}
+      - type: bind
+        source: ./openwrt
+        target: /openwrt
+        read_only: true
+        bind: {create_host_path: false}
+      - type: bind
+        source: ${R4A_STORE:-/mnt/h/R4A-OpenWrt}/downloads
+        target: /downloads
+        read_only: true
+        bind: {create_host_path: false}
+      - type: bind
+        source: ${R4A_STORE:-/mnt/h/R4A-OpenWrt}/output
+        target: /out
+        bind: {create_host_path: false}

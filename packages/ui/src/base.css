@@ -1,0 +1,20 @@
+.shell,.shell * {box-sizing:border-box}
+:where(.shell) h1,:where(.shell)  h2,:where(.shell)  p {margin:0}
+.shell {font:var(--text-body)/1.5 var(--font-sans);font-variant-numeric:tabular-nums}
+:where(.shell) button,:where(.shell) select {font:inherit;color:inherit;cursor:pointer;border:none;background:none;padding:0}
+:where(.shell) button {transition:opacity var(--motion-fast)}
+:where(.shell) button:disabled,:where(.shell) select:disabled {cursor:not-allowed;opacity:.55}
+:where(.shell) button:focus-visible,:where(.shell) select:focus-visible {outline:3px solid var(--accent);outline-offset:3px}
+:where(.shell) button:not(:disabled):active {opacity:.72}
+:where(.shell) svg {display:block;flex-shrink:0}
+:where(.shell) b,:where(.shell) strong,:where(.shell) h1,:where(.shell) h2 {font-weight:var(--weight-bold)}
+:where(.shell) small {font-size:var(--text-caption);color:var(--muted)}
+:where(.shell) h1 {font-size:var(--text-display);letter-spacing:-.7px}
+:where(.shell) h2 {font-size:var(--text-title);letter-spacing:-.2px}
+.shell {color:var(--ink);background:var(--page)}
+:where(.shell) .inline,:where(.shell) .link,:where(.shell) .icon,:where(.shell) .primary,:where(.shell) .secondary,:where(.shell) .row,:where(.shell) .picker {display:flex;align-items:center}
+:where(.shell) .row {justify-content:space-between;gap:var(--space-2)}
+:where(.shell) .inline {gap:var(--space-2)}
+:where(.shell) .link {color:var(--accent);font-size:var(--text-label);font-weight:var(--weight-medium);gap:var(--space-1)}
+:where(.shell) .link:hover {color:var(--accent-hover)}
+:where(.shell) .icon:hover,:where(.shell) .segments button:hover,:where(.shell) .secondary:hover {background:var(--soft);color:var(--accent)}

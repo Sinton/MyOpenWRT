@@ -1,0 +1,35 @@
+body {margin:0}
+.shell {min-height:100vh}
+aside {position:fixed;inset:0 auto 0 0;display:flex;flex-direction:column;width:var(--rail);padding:0 17px;background:var(--surface);border-right:1px solid var(--line);z-index:5;overflow:auto}
+.brand,.health,.tools,.nav-group button,.side-device,header {display:flex;align-items:center}
+.brand {font-weight:720;font-size:21px;letter-spacing:-.7px;padding:0 11px;gap:11px;height:90px;flex-shrink:0}
+.nav-group {padding:var(--space-4) 0;display:grid;gap:6px}
+.nav-group+.nav-group {border-top:1px solid var(--line);margin-top:5px;padding-top:21px}
+.nav-group button {padding:0 17px;gap:15px;height:47px;border-radius:var(--radius-md);font-size:var(--text-control);color:var(--secondary);font-weight:500}
+.nav-group button:hover {background:var(--soft);color:var(--accent)}
+.nav-group button[aria-current] {background:var(--wash);color:var(--accent);font-weight:var(--weight-bold)}
+.side-device {margin-top:auto;gap:13px;border-top:1px solid var(--line);padding:var(--space-6) 10px var(--space-7);color:var(--muted)}
+.side-device strong {font-size:var(--text-label);color:var(--secondary);font-weight:600}
+.side-device small {display:block;margin-top:3px}
+main {margin-left:var(--rail);padding:0 clamp(22px,2.6vw,50px) var(--space-8)}
+header,.workspace {max-width:1400px;margin:auto}
+header {gap:14px;height:88px}
+.tools {margin-left:auto;gap:9px;color:var(--secondary)}
+.health {gap:10px;color:var(--secondary);font-size:var(--text-label)}
+.health:hover {color:var(--accent-hover)}
+.divider {height:18px;width:1px;background:var(--line);margin:0 10px 0 var(--space-4)}
+.workspace,.stack {display:grid;gap:var(--gap);grid-template-columns:minmax(0,1fr);align-content:start}
+@media(prefers-reduced-motion:no-preference){
+  .workspace {animation:appear .26s ease-out}
+}
+@keyframes appear {from {opacity:.35;transform:translateY(4px)}}
+.split,.equal {display:grid;gap:var(--gap);grid-template-columns:minmax(0,1.8fr) minmax(330px,1fr)}
+.equal {grid-template-columns:repeat(2,minmax(0,1fr))}
+select:hover {border-color:var(--accent)}
+.running {color:var(--positive)}
+.disconnected {color:var(--muted)}
+.disconnected svg {color:var(--inactive)}
+.note {font-size:var(--text-label);color:var(--muted);margin-top:var(--space-3)}
+.modal-content p {line-height:1.85;color:var(--secondary)}
+.warn {color:var(--warning)}
+.mobile,.menu-mask {display:none}

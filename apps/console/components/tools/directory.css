@@ -1,0 +1,31 @@
+.nav-group button[aria-haspopup] svg:last-child {margin-left:auto}
+.directory {width:min(720px,95vw);max-height:88dvh;overscroll-behavior:contain;scrollbar-color:var(--inactive) var(--surface)}
+.directory h3 {margin:0;font-size:var(--text-control);font-weight:600}
+.directory a {text-decoration:none}
+.local-tools,.tool-grid {display:grid;gap:6px 14px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.local-tools {margin:var(--space-4) 0}
+.local-tools button,.native-entry,.tool-grid a {display:flex;align-items:center;gap:9px}
+.local-tools button {background:var(--soft);border-radius:var(--radius-control);padding:14px;text-align:left;font-weight:var(--weight-medium)}
+.local-tools button svg:first-child {color:var(--accent)}
+.local-tools button svg:last-child {margin-left:auto;color:var(--muted)}
+.local-tools small {font-weight:400}
+.native-entry {padding-top:18px;margin-top:var(--space-4);border-top:1px solid var(--line);justify-content:space-between}
+.native-entry a {gap:7px}
+.native-entry small {display:block;margin-top:var(--space-1);color:var(--warning)}
+.directory .native-note {margin:10px 0 17px;font-size:var(--text-caption);color:var(--muted)}
+.tool-section {margin-top:var(--space-4)}
+.tool-section h3 {color:var(--muted);font-size:var(--text-caption);margin-bottom:5px}
+.tool-grid {grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--space-1) var(--space-2)}
+.tool-grid a,.tool-grid>span {padding:10px 9px;border-radius:var(--radius-sm);color:var(--secondary);background:var(--soft);font-size:var(--text-label);justify-content:space-between}
+.tool-grid a svg {color:var(--muted)}
+.tool-grid a:hover,.local-tools button:hover {color:var(--accent);background:var(--wash)}
+.directory a:focus-visible {outline:2px solid var(--accent)}
+@media(max-width:590px){
+  .tool-grid {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .local-tools {gap:7px}
+  .local-tools button {padding:var(--space-3) var(--space-2);font-size:var(--text-label);gap:5px}
+  .local-tools button svg:last-child {display:none}
+  .native-entry a {padding:9px;font-size:var(--text-caption);flex-shrink:0}
+  .native-entry small {font-size:var(--text-xs)}
+  .directory .modal-content {padding:15px}
+}

@@ -1,0 +1,61 @@
+@media(min-width:1530px){
+  .split {grid-template-columns:minmax(0,1.85fr) minmax(370px,1fr)}
+  header {height:96px}
+}
+@media(max-width:1240px){
+  aside {padding-inline:var(--space-3)}
+  .brand {padding:0 7px;font-size:19px;gap:var(--space-2)}
+  .side-device {gap:var(--space-2);padding-inline:5px}
+  .split {grid-template-columns:minmax(0,1.7fr) minmax(300px,1fr)}
+}
+@media(max-width:1080px){
+  main {padding-inline:var(--space-5)}
+  .side-device>svg {display:none}
+  .brand {font-size:18px;padding-inline:3px}
+  .brand>svg {width:31px}
+  .baseline>small {flex-basis:100%}
+  .segments button {font-size:var(--text-label)}
+  .nav-group button {padding:0 11px}
+}
+@media(max-width:950px){
+  .mobile {display:flex}
+  .brand {padding:0 6px}
+  .brand .icon {margin-left:auto}
+  header {height:74px;gap:11px}
+  h1 {font-size:var(--text-value)}
+  aside {width:232px;visibility:hidden;transform:translateX(-101%);transition:visibility .2s,transform .2s}
+  .visible aside {visibility:visible;transform:none}
+  .menu-mask {display:block}
+  .split {grid-template-columns:minmax(0,1.45fr) minmax(300px,1fr)}
+  .side-device>svg {display:block}
+  .nav-group button {padding:0 17px}
+}
+@media(max-width:770px){
+  .split,.equal {grid-template-columns:minmax(0,1fr)}
+  .equal {gap:var(--gap)}
+  main {padding:0 15px var(--space-6)}
+  .segments {margin:14px 0}
+  .baseline>small {flex-basis:auto}
+}
+@media(max-width:560px){
+  main {padding-inline:var(--space-3)}
+  h1 {font-size:20px}
+  h2 {font-size:16px}
+  header {height:65px;gap:7px}
+  .tools {gap:1px}
+  .health,.divider {display:none}
+  .health.warn {display:flex;font-size:0;gap:0;padding:6px;--status-size:9px}
+  .demo {font-size:var(--text-xs);padding:2px 6px}
+  .card {border-radius:13px}
+  .baseline>small {flex-basis:100%}
+}
+@media(max-width:380px){
+  .segments button {font-size:var(--text-caption)}
+}
+@media(min-width:1081px) and (max-height:820px){
+  header {height:70px}
+  .segments {margin:15px 0}
+}
+@media(prefers-reduced-motion:reduce){
+  aside,.toggle span,.track b {transition:none}
+}

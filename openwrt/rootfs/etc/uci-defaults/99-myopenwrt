@@ -1,0 +1,28 @@
+#!/bin/sh
+# Executed once by OpenWrt on a fresh installation. The boot service commits UCI.
+# Leave the existing BE router in charge of PPPoE during bench testing.
+[ "$(uci -q get network.lan)" = interface ] || exit 1
+[ "$(uci -q get network.wan)" = interface ] || exit 1
+[ "$(uci -q get dhcp.lan)" = dhcp ] || exit 1
+[ "$(uci -q get firewall.@defaults[0])" = defaults ] || exit 1
+[ "$(uci -q get luci.main)" = core ] || exit 1
+# Keep existing installations and any stored PPPoE setup intact.
+[ "$(uci -q get network.lan.ipaddr)" = '192.168.1.1/24' ] || exit 0
+[ "$(uci -q get network.wan.proto)" = dhcp ] || exit 0
+[ "$(uci -q get system.@system[0].hostname)" = OpenWrt ] || exit 0
+
+uci set system.@system[0].hostname='MyOpenWRT' || exit 1
+uci delete network.lan.ipaddr || exit 1
+uci add_list network.lan.ipaddr='192.168.88.1/24' || exit 1
+uci set dhcp.lan.ignore='0' || exit 1
+uci set dhcp.lan.start='100' || exit 1
+uci set dhcp.lan.limit='100' || exit 1
+uci set firewall.@defaults[0].flow_offloading='1' || exit 1
+uci set firewall.@defaults[0].flow_offloading_hw='0' || exit 1
+uci set luci.main.lang='zh_cn' || exit 1
+for radio in radio0 radio1; do
+    if [ "$(uci -q get "wireless.$radio")" = wifi-device ]; then
+        uci set "wireless.$radio.disabled=1" || exit 1
+    fi
+done
+exit 0

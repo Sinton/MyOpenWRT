@@ -1,0 +1,24 @@
+{
+  "name": "myopenwrt",
+  "private": true,
+  "version": "0.1.0-rc.1",
+  "packageManager": "pnpm@11.8.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --mode preview",
+    "dev:ui": "vite --mode ui-docs",
+    "build": "python3 build.py build"
+  },
+  "dependencies": {
+    "@lucide/vue": "1.90.0",
+    "@myopenwrt/ui": "workspace:*",
+    "vue": "3.5.25",
+    "yaml": "2.9.1"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "5.2.4",
+    "playwright-core": "1.56.1",
+    "vite": "6.4.3",
+    "vite-plugin-singlefile": "2.3.0"
+  }
+}

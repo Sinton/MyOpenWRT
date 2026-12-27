@@ -1,0 +1,101 @@
+.shell.dark .topology {background:radial-gradient(ellipse at 50% 54%,var(--floor) 0%,var(--card-top) 41%,var(--pale) 88%);isolation:isolate}
+.dark .connection i {background:linear-gradient(90deg,var(--beam),var(--beam-light),var(--beam));height:1px;box-shadow:0 0 9px 1px var(--glow)}
+.dark .connection i::before,.dark .connection i::after {height:5px;width:5px;box-shadow:0 0 10px 2px var(--glow);background:var(--beam-light)}
+.dark .connection span::after {height:3px;width:10px;box-shadow:0 0 10px var(--accent),0 0 4px var(--accent);background:var(--white)}
+.dark .connection span {font-size:var(--text-xs);letter-spacing:1.4px;color:var(--secondary)}
+.dark .endpoint::before {content:"";position:absolute;z-index:-1;top:54%;width:80%;height:17%;border-radius:50%;background:radial-gradient(ellipse,var(--grid-glow),transparent 72%)}
+.dark .art.router-art,.dark .endpoint:last-child .art:not(.mesh-art) {filter:grayscale(.7) contrast(1.15) brightness(.93) drop-shadow(0 6px 6px var(--backdrop))}
+.dark .art.mesh-art {filter:drop-shadow(0 8px 10px var(--backdrop))}
+.topology {position:relative;overflow:hidden;background:radial-gradient(ellipse at 50% 75%,var(--shine),transparent 65%),linear-gradient(120deg,var(--surface),var(--pale) 50%,var(--surface));isolation:isolate}
+.topology::before {content:"";position:absolute;inset:0;z-index:-1;background-image:radial-gradient(var(--grid) .9px,transparent 1px);background-size:16px 16px;mask-image:linear-gradient(transparent,var(--ink) 35%,var(--ink) 68%,transparent)}
+.uptime {display:flex;align-items:center;gap:7px;color:var(--muted);font-size:var(--text-label)}
+.uptime b {color:var(--secondary);font-weight:var(--weight-medium)}
+.network {display:grid;align-items:center;grid-template-columns:21% 17% 24% 17% 21%;width:94%;max-width:1150px;margin:0 auto}
+.endpoint,.connection {display:flex;align-items:center;flex-direction:column;position:relative;min-width:0}
+.art {width:100%;height:clamp(110px,14vh,152px);transition:transform var(--motion-normal)}
+.router-art {width:112%;transform:scale(1.06)}
+.endpoint:hover .art {transform:translateY(-4px)}
+.endpoint:hover .router-art {transform:translateY(-3px) scale(1.06)}
+.endpoint strong {font-weight:var(--weight-bold);font-size:16px;letter-spacing:-.25px;line-height:1.4;padding-top:5px}
+.router-art + strong {white-space:nowrap}
+.endpoint small {margin-top:3px;font-size:var(--text-label)}
+.connection {gap:9px;margin-bottom:51px;color:var(--secondary);width:122%;justify-self:center;font-size:var(--text-caption);font-weight:600}
+.connection small {font-size:var(--text-caption);font-weight:500}
+.connection:hover,.endpoint:hover {color:var(--accent)}
+.connection i {height:2px;background:repeating-linear-gradient(to right,var(--accent) 0 5px,transparent 5px 10px);width:100%;position:relative}
+.connection i::before,.connection i::after {content:"";width:7px;height:7px;background:var(--accent);position:absolute;top:50%;transform:translateY(-50%);border-radius:50%}
+.connection i::before {left:0}
+.connection i::after {right:0}
+.connection span::after {content:"";position:absolute;top:50%;left:0;width:7px;height:7px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 4px var(--glow);transform:translate(-50%,-50%);animation:flow var(--motion-flow) linear infinite;z-index:1}
+.connection:nth-child(4) span::after {animation-delay:-1.5s}
+@keyframes flow {0%{left:0;opacity:0}12%,88%{opacity:1}100%{left:100%;opacity:0}}
+.connection.offline {color:var(--muted)}
+.shell .connection.offline i {height:1px;box-shadow:none;background:repeating-linear-gradient(90deg,var(--inactive) 0 5px,transparent 5px 10px)}
+.shell .connection.offline i::before,.shell .connection.offline i::after {background:var(--inactive);box-shadow:none}
+.connection.offline small {color:var(--warning)}
+.connection.offline span::after {display:none}
+.topology .row>.inline {gap:14px}
+.still .connection span::after {display:none}
+.still .art {transition:none}
+.dark .topology::before {
+  background-image:linear-gradient(to right,var(--outline) 1px, transparent 1px),linear-gradient(var(--outline) 1px,transparent 1px);
+  inset:22% -30% -48%;transform:perspective(270px) rotateX(59deg);
+  background-size:42px 32px;
+  mask-image:linear-gradient(transparent 12%,var(--ink) 58%,transparent 87%);
+}
+.dark .topology::after {content:"";position:absolute;z-index:-2;inset:0;background:radial-gradient(ellipse at 50% 62%,var(--grid-glow),transparent 33%)}
+@media(prefers-reduced-motion:no-preference){
+  .connection span::after {left:0;will-change:transform}
+  @keyframes flow {
+    0% {transform:translate(0,-50%);opacity:0}
+    14%,86% {opacity:1}
+    100% {transform:translate(calc(100cqw - 100%),-50%);opacity:0}
+  }
+  .connection {container-type:inline-size}
+}
+@media(max-width:1240px){
+  .network {width:100%}
+}
+@media(max-width:1080px){
+  .network .art {height:108px}
+}
+@media(max-width:770px){
+  .topology {padding-inline:var(--space-3)}
+  .topology .row {padding-inline:6px}
+  .network {margin-top:var(--space-2)}
+  .network .art {height:92px}
+  .endpoint strong {font-size:var(--text-body)}
+  .endpoint small {font-size:var(--text-xs)}
+  .connection {margin-bottom:46px}
+}
+@media(max-width:560px){
+  .topology {padding-inline:7px}
+  .topology .row>.inline {gap:6px}
+  .topology .row .link {font-size:var(--text-caption);gap:0}
+  .network {grid-template-columns:26% 10% 28% 10% 26%;margin-top:var(--space-3)}
+  .network .art {width:118%;height:76px}
+  .network .router-art {width:109%}
+  .topology .network .router-art {width:94%}
+  .endpoint strong {font-size:var(--text-caption);letter-spacing:-.35px;line-height:1.75;white-space:nowrap}
+  .endpoint small {font-size:10px;white-space:nowrap;margin-top:0}
+  .connection {gap:6px;margin-bottom:35px;font-size:10px;width:106%}
+  .connection small {font-size:10px;white-space:nowrap}
+  .topology .connection small {font-size:9px;line-height:1.05;white-space:normal;max-width:100%}
+  .connection i {height:1px}
+  .connection i::before,.connection i::after,.connection span::after {width:4px;height:4px}
+  .dark .connection span {font-size:9px;letter-spacing:.2px}
+  .uptime {font-size:var(--text-xs);gap:var(--space-1)}
+}
+@media(max-width:380px){
+  .uptime svg {display:none}
+  .endpoint strong {font-size:var(--text-xs)}
+  .endpoint small {font-size:9px}
+  .network .art {height:65px}
+}
+@media(min-width:1081px) and (max-height:820px){
+  .art {height:103px}
+}
+@media(prefers-reduced-motion:reduce){
+  .connection span::after {display:none}
+  .art {transition:none}
+}

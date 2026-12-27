@@ -1,0 +1,24 @@
+{
+  "myopenwrt-wan": {
+    "description": "Manage WAN settings through MyOpenWRT",
+    "read": { "uci": ["network"] },
+    "write": {
+      "myopenwrt": { "wan": ["write"] },
+      "uci": ["network"]
+    }
+  },
+  "myopenwrt-monitor": {
+    "description": "Read MyOpenWRT telemetry and manage MyOpenWRT proxy",
+    "read": {
+      "myopenwrt": {
+        "telemetry": ["read"],
+        "proxy": ["read"]
+      }
+    },
+    "write": {
+      "myopenwrt": {
+        "proxy": ["write"]
+      }
+    }
+  }
+}

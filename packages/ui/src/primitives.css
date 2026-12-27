@@ -1,0 +1,44 @@
+:where(.shell) .demo {border:1px solid var(--line);background:var(--surface);padding:3px 9px;color:var(--muted);border-radius:var(--tag-radius);font-size:var(--text-caption);font-weight:500;white-space:nowrap}
+:where(.shell) .icon {justify-content:center;width:var(--control-size);height:var(--control-size);border-radius:var(--control-radius);color:var(--secondary);position:relative}
+.shell.dark .card {background:linear-gradient(140deg,var(--card-top),var(--card-low))}
+.shell.dark .demo {background:none;letter-spacing:1px;font-size:var(--text-xs)}
+.shell.dark .segments {background:var(--page);box-shadow:0 0 0 1px var(--outline)}
+.shell.dark .segments button[aria-pressed=true] {background:var(--selected);color:var(--ink);box-shadow:inset 0 1px 0 var(--outline),var(--raised)}
+.shell.dark .toggle[aria-checked=true] {background:var(--switch)}
+.shell.dark .toggle:not([aria-checked=true]) {background:var(--grid)}
+.shell.dark .track {height:var(--track-compact-height);background:var(--selected)}
+.shell.dark .primary {background:var(--switch);color:var(--white)}
+.shell.dark .primary:hover {background:var(--accent)}
+:where(.shell) [data-control-size=small] {--item-height:var(--control-small)}
+:where(.shell) [data-control-size=middle] {--item-height:var(--control-middle)}
+:where(.shell) [data-control-size=large] {--item-height:var(--control-large)}
+:where(.shell) button[data-control-size] {height:var(--item-height);padding-block:0}
+:where(.shell) button.icon[data-control-size] {width:var(--item-height)}
+:where(.shell) .card,:where(.shell) dialog {border-radius:var(--radius-card);background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow)}
+:where(.shell) .card {padding:var(--pad);min-width:0}
+:where(.shell) .picker {position:relative}
+:where(.shell) .picker svg {position:absolute;right:9px;color:var(--muted);pointer-events:none}
+:where(.shell) .picker select {appearance:none;padding:5px 30px 5px 11px;font-size:var(--text-caption);background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-sm);color:var(--secondary);font-weight:500}
+:where(.shell) .toggle {width:var(--switch-width);height:var(--switch-height);border-radius:20px;padding:var(--switch-inset);background:var(--inactive)}
+:where(.shell) .toggle span {display:block;width:var(--switch-thumb);height:var(--switch-thumb);border-radius:50%;background:var(--white);box-shadow:var(--shadow);transition:transform var(--motion-switch)}
+:where(.shell) .toggle[aria-checked=true] {background:var(--accent)}
+:where(.shell) .toggle[aria-checked=true] span {transform:translateX(calc(var(--switch-width) - var(--switch-inset) * 2 - var(--switch-thumb)))}
+:where(.shell) .segments {display:flex;background:var(--soft);border-radius:var(--radius-md);padding:var(--space-1);gap:2px;margin:21px 0}
+:where(.shell) .segments button {flex:1;border-radius:var(--radius-sm);height:var(--segment-height);color:var(--secondary);font-size:var(--text-body)}
+:where(.shell) .segments button[aria-pressed=true] {color:var(--accent);font-weight:var(--weight-bold);background:var(--surface);box-shadow:var(--raised)}
+:where(.shell) .track {display:block;height:var(--track-height);border-radius:var(--control-radius);background:var(--soft)}
+:where(.shell) .track b {display:block;background:var(--accent);height:100%;border-radius:inherit;transition:width var(--motion-meter)}
+:where(.shell) .primary,:where(.shell) .secondary {border-radius:var(--control-radius);padding:var(--button-padding);font-size:var(--text-label);font-weight:var(--weight-medium);justify-content:center}
+:where(.shell) .primary {color:var(--white);background:var(--accent)}
+:where(.shell) .primary:hover {background:var(--accent-hover)}
+:where(.shell) .secondary {background:var(--soft);color:var(--secondary)}
+:where(.shell) dialog {background:var(--surface);color:var(--ink);width:var(--dialog-width);padding:0;max-height:80vh}
+:where(.shell) dialog::backdrop,:where(.shell) .shade {background:var(--backdrop);backdrop-filter:blur(var(--mask-blur))}
+:where(.shell) .modal-content {padding:var(--pad)}
+:where(.shell) .modal-top {margin-bottom:var(--space-4)}
+:where(.shell) .modal-top h2 {font-size:19px}
+.shell .demo[data-tone="preview"] {background:var(--wash);color:var(--accent);border-color:transparent}
+.shell .demo[data-tone="positive"] {color:var(--positive);background:var(--positive-soft)}
+.shell .demo[data-tone="warning"] {color:var(--warning);background:var(--warning-soft)}
+.shell .demo[data-tone="danger"] {color:var(--danger);background:var(--danger-soft)}
+.shell .demo[data-tone="info"] {color:var(--accent);background:var(--wash)}

@@ -1,9 +1,10 @@
 <script setup>
 import InternetCheck from './InternetCheck.vue'
+import SpeedTestCard from './SpeedTestCard.vue'
 import { computed, ref } from 'vue'
 import { ActionBar, Alert, Button, Card, Disclosure, Feedback, FormItem, Input, Link, Segmented, SettingRow } from '@myopenwrt/ui'
 import { AdminAction, probes } from '@/domain/network/management.js'
-const props = defineProps({data:Object,luci:String,busy:Boolean,failure:String,tab:String,output:Object,submit:Function})
+const props = defineProps({data:Object,monitor:Object,luci:String,busy:Boolean,failure:String,tab:String,output:Object,submit:Function})
 const target = ref('')
 const tool = ref(probes[0].value)
 const expanded = ref(false)
@@ -22,6 +23,7 @@ async function run() {
 </script>
 <template>
   <Alert v-if="failure" type="error">{{failure}}</Alert>
+  <SpeedTestCard :monitor="monitor" :disabled="busy"/>
   <div class="equal">
     <Card title="连通性测试">
       <form @submit.prevent="run">

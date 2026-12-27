@@ -70,10 +70,12 @@ const designTokens = {
   }
 }
 
+const SPEEDTEST_ORIGINS = 'https://speed.cloudflare.com https://cdn.npmmirror.com'
+
 const sameOriginPolicy = {
   name: 'myopenwrt-same-origin-csp',
   transformIndexHtml(html) {
-    return html.replace("connect-src 'none'", "connect-src 'self'")
+    return html.replace("connect-src 'none'", `connect-src 'self' ${SPEEDTEST_ORIGINS}`)
   }
 }
 

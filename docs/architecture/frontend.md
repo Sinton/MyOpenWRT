@@ -17,7 +17,7 @@
 
 | 构建模式 | 源码入口 | 输出路径 | 角色定位 |
 | --- | --- | --- | --- |
-| `firmware` | `apps/console/index.html` | `dist/firmware/index.html` | 路由器 `/www/my-openwrt/index.html` 正式管理后台，对接同源 `/cgi-bin/my-openwrt/*` |
+| `firmware` | `apps/console/index.html` | `dist/firmware/index.html` | 路由器 `/www/my-openwrt/index.html` 正式管理后台，对接同源 `/cgi-bin/my-openwrt/*` 与受控测速源（`speed.cloudflare.com`、`cdn.npmmirror.com`） |
 | `device` | `apps/console/index.html` | `dist/device/index.html` | 隔离内存实验只读遥测控制台 |
 | `preview` | `apps/console/index.html` | `dist/site/console/index.html` | MyOpenWRT Pro 管理中台在线交互样板站（`connect-src 'none'`，免硬件体验） |
 | `ui-docs` | `packages/ui/docs/index.html` | `dist/site/ui-docs/index.html` | `@myopenwrt/ui` 设计语言与原子组件官方文档站 |

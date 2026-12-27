@@ -52,7 +52,7 @@ const {data,loading,busy,error,failure,output,read,submit} = useManagement(secti
     <Skeleton variant="card" :rows="5">正在读取路由器配置…</Skeleton>
   </Card>
   <BackupSettings v-else-if="tab===SystemTab.BACKUP" :monitor="monitor" :temporary="data.rootfs==='initramfs'" :luci="luci" @review="preview"/>
-  <component v-else-if="data" :is="view" v-bind="view===NetworkAdmin ? {reviewing:!!review} : {}" @review="preview" :tab="tab" @change-tab="tab=$event" :data="data" :luci="luci" :busy="busy"
+  <component v-else-if="data" :is="view" v-bind="view===NetworkAdmin ? {reviewing:!!review} : {}" @review="preview" :tab="tab" @change-tab="tab=$event" :data="data" :monitor="monitor" :luci="luci" :busy="busy"
     :failure="failure" :submit="submit" :output="output"/>
   <SettingsReview v-if="review" :intent="review" :monitor="monitor" @dismiss="review=null" @applied="applied"/>
 </template>

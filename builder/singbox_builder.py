@@ -89,7 +89,7 @@ def fetch(cache):
             temporary.replace(path)
 
 
-def prepare_builder():
+def prepare_builder(cache=Path("/cache"), *, slim_only=False):
     archive = Path("/downloads") / IB_ARCHIVE
     if digest(archive) != IB_HASH:
         raise ValueError("Unknown ImageBuilder")
@@ -106,11 +106,15 @@ def prepare_builder():
     repositories.write_text("".join(str(path) + "\n" for path in entries))
     (IB / "repositories").write_bytes(repositories.read_bytes())
     for name, expected in HASHES.items():
-        source = Path("/cache") / name
+        if slim_only and (not name.startswith(("kmod-", "ucode-mod-uclient-")) or name == LOOP):
+            continue
+        source = cache / name
         if digest(source) != expected:
             raise ValueError(f"Invalid cached file: {name}")
         if source.suffix == ".apk":
             shutil.copyfile(source, feeds / apk_feed_dir(name) / name)
+    if slim_only:
+        return
     # OpenWrt signs the feed indexes. Resolve packages through those indexes, including dependencies.
     dest = WORK / "verified"
     dest.mkdir()
@@ -175,18 +179,33 @@ def patch_sing_box_unified_delay(src_root: Path):
     )
 
 
-def build_custom_sing_box():
+def add_speed_test(src_root: Path):
+    folder = src_root / "experimental/clashapi"
+    routes = folder / "proxies.go"
+    code = routes.read_text(encoding="utf-8")
+    anchor = 'r.Get("/", getProxies(server))'
+    if code.count(anchor) != 1:
+        raise ValueError("Unexpected Clash API proxy routes")
+    routes.write_text(code.replace(anchor, anchor + '\n\tr.Post("/myopenwrt-speed", speedHandler(server))'), encoding="utf-8")
+    source = Path(__file__).resolve().parent / "speedtest.go"
+    if not source.exists() and Path(__file__).resolve() == Path("/lab.py"):
+        source = Path("/builder/speedtest.go")
+    shutil.copyfile(source, folder / "myopenwrt_speed.go")
+
+
+def build_custom_sing_box(cache=Path("/cache")):
     for name in (GO_ARCHIVE, CORES["sing-box-slim"], SB_MODCACHE):
-        source = Path("/cache") / name
+        source = cache / name
         if digest(source) != HASHES[name]:
             raise ValueError(f"Invalid cached file: {name}")
     scratch = WORK / "go-build"
     (scratch / "tmp").mkdir(parents=True)
     try:
-        subprocess.run(["tar", "-xzf", Path("/cache") / GO_ARCHIVE, "-C", scratch], check=True)
-        subprocess.run(["tar", "-xzf", Path("/cache") / CORES["sing-box-slim"], "-C", scratch], check=True)
-        subprocess.run(["tar", "--zstd", "-xf", Path("/cache") / SB_MODCACHE, "-C", scratch], check=True)
+        subprocess.run(["tar", "-xzf", cache / GO_ARCHIVE, "-C", scratch], check=True)
+        subprocess.run(["tar", "-xzf", cache / CORES["sing-box-slim"], "-C", scratch], check=True)
+        subprocess.run(["tar", "--zstd", "-xf", cache / SB_MODCACHE, "-C", scratch], check=True)
         patch_sing_box_unified_delay(scratch / "sing-box-1.13.21")
+        add_speed_test(scratch / "sing-box-1.13.21")
         dest = WORK / "verified-custom"
         dest.mkdir(exist_ok=True)
         out = dest / "sing-box-slim"
@@ -326,7 +345,20 @@ def export_candidate():
     subprocess.run(["bash", "/builder/imagebuilder.sh", "--candidate", "sing-box-slim"], check=True)
 
 
+def build_staged_slim():
+    cache = Path("/downloads/proxy-cache")
+    build_custom_sing_box(cache)
+    prepare_builder(cache, slim_only=True)
+    bundle = WORK / "bundle"
+    bundle.mkdir()
+    (bundle / "openwrt").symlink_to("/openwrt", target_is_directory=True)
+    subprocess.run(["bash", "/builder/imagebuilder.sh", "--candidate", "sing-box-slim"], check=True)
+
+
 if __name__ == "__main__":
+    if sys.argv[1] == "firmware-slim":
+        build_staged_slim()
+        sys.exit(0)
     chosen = (["sing-box-slim"] if sys.argv[1] == "proxy-candidate" else (sys.argv[2:] or list(CORES)))
     if "sing-box-slim" in chosen:
         build_custom_sing_box()

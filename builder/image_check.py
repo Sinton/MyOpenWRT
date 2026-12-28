@@ -81,6 +81,7 @@ if variant == "sing-box-slim":
         require("squashfs-root/lib/modules/6.12.122/" + module + ".ko" in files, module)
     require({"kmod-nft-tproxy", "kmod-nft-socket", "kmod-inet-diag", "kmod-tun"} <= packages,
             "wifi proxy package selection")
+    require("squashfs-root/usr/share/myopenwrt/node-speed-v1" in files, "node speed capability")
     expected = "usr/bin/sing-box"
     require("squashfs-root/" + expected in files, expected)
     require(squash("-cat", expected) == Path("/work/verified-custom/sing-box-slim").read_bytes(),

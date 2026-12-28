@@ -3,13 +3,16 @@ import { Card, Dropdown, Icon } from '@myopenwrt/ui'
 import { computed } from 'vue'
 import { portOptions, timeOptions } from '@/domain/traffic/filters.js'
 import { trafficChart, trafficWindow } from '@/domain/monitor/telemetry.js'
+import { useDashboard } from '@/stores/dashboard.js'
 import './traffic-chart.css'
+
+const { state } = useDashboard()
 
 const props = defineProps({ sample: { type: Object, required: true }, stamp: String })
 const selected = defineModel({ type: String, required: true })
 const port = computed(() => props.sample.ports.find(item => item.name === selected.value))
 const seconds = defineModel('seconds', {type:Number,required:true})
-const chart = computed(() => trafficChart(trafficWindow(props.sample,seconds.value),selected.value,seconds.value))
+const chart = computed(() => trafficChart(trafficWindow(props.sample,seconds.value),selected.value,seconds.value,state.rateUnit))
 const directions = [
   { name: '接收', icon: 'ArrowDown', color: 'down' },
   { name: '发送', icon: 'ArrowUp', color: 'up' }

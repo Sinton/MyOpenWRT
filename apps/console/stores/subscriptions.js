@@ -14,7 +14,7 @@ export function createSubscriptions(state, log) {
   let addresses = {}
   const library = reactive({ ready: !persistent, loading: persistent, saving: false, error: '', updateError: {} })
   const proxyRuntime = reactive({
-    geoipCN:false, probing:false, probeMemoryKiB:null, probeBatch:null, completed:0, total:0,
+    nodeSpeed:false, geoipCN:false, probing:false, probeMemoryKiB:null, probeBatch:null, completed:0, total:0,
     available: false, running: false, tproxy: false, profileId: null, selectedNodeId: null,
     selectedNodeName: null, mixedPort: null, skippedNodes: 0, delays: {}, error: '', busy: null
   })
@@ -34,6 +34,7 @@ export function createSubscriptions(state, log) {
 
   function syncProxy(next) {
     if (!next || typeof next !== 'object') { return }
+    proxyRuntime.nodeSpeed = next.nodeSpeed === true
     proxyRuntime.geoipCN = next.geoipCN===true
     proxyRuntime.probing = Boolean(next.probing)
     proxyRuntime.probeMemoryKiB = next.probeMemoryKiB
@@ -309,7 +310,7 @@ export function createSubscriptions(state, log) {
         proxyRuntime.completed += batch.length
         for (const id of batch) { finish(id) }
       }
-      log(success ? '测速完成 · '+success+' 个节点可用' : '测速完成 · 节点响应超时')
+      log(success ? '延迟测试完成 · '+success+' 个节点可用' : '延迟测试完成 · 节点响应超时')
     } catch (error) {
       log(error.message)
     } finally {
@@ -320,7 +321,7 @@ export function createSubscriptions(state, log) {
   function nodeDelay(nodeId) {
     if (probeState(nodeId)) { return {text:probeState(nodeId),cls:'untested'} }
     if (!nodeId || !Object.hasOwn(proxyRuntime.delays, nodeId)) {
-      return { text: '未测速', cls: 'untested' }
+      return { text: '未测延迟', cls: 'untested' }
     }
     const ms = proxyRuntime.delays[nodeId]
     if (typeof ms !== 'number' || ms <= 0) {
@@ -330,7 +331,7 @@ export function createSubscriptions(state, log) {
   }
 
   return {
-    profile, editing, selectedNode, choose, library, locked, mutating, canQueue, queued, updateState, probeState, loadSubscriptions: load,
+    libraryRevision: () => revision, profile, editing, selectedNode, choose, library, locked, mutating, canQueue, queued, updateState, probeState, loadSubscriptions: load,
     activate: select, saveSubscription: save, removeSubscription: remove, refreshSubscription: refresh,
     subscriptionAddress: id => addresses[id],
     proxyRuntime, syncProxy, toggleProxy, probeDelays, releaseProbe, nodeDelay

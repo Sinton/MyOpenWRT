@@ -14,6 +14,10 @@ const SECRET_PATH = RUNTIME_DIR + '/proxy-secret';
 const DELAYS_PATH = RUNTIME_DIR + '/proxy-delays.json';
 const PROBE_CFG_PATH = RUNTIME_DIR + '/probe-daemon.json';
 const PROBE_PID_PATH = RUNTIME_DIR + '/probe-daemon.pid';
+const SPEED_PATH = '/proxies/myopenwrt-speed';
+const SPEED_MARKER = '/usr/share/myopenwrt/node-speed-v1';
+const SPEED_BUSY = {status:'409 Conflict',body:'{"error":"busy"}'};
+const SPEED_UNAVAILABLE = {status:'503 Service Unavailable',body:'{"error":"speed_unavailable"}'};
 const PROBE_META_PATH = RUNTIME_DIR + '/probe-daemon.meta';
 const TPROXY_OWNED_PATH = RUNTIME_DIR + '/tproxy-owned';
 const TPROXY_READY_PATH = TPROXY_OWNED_PATH + '.ready';
@@ -282,6 +286,7 @@ export function proxy_status(preferred_pid,library) {
 	let delay_pid = preferred_pid ?? lib.currentId ?? (running ? state.profileId : null);
 	return {
 		available,
+		nodeSpeed: available && !!stat(SPEED_MARKER),
 		geoipCN: !!stat(CN_PATH),
 		probing:!!probe,
 		probeMemoryKiB:probe_memory(probe),
@@ -310,7 +315,26 @@ function stop_probe_daemon() {
 }
 
 // Publish the new index only after every referenced private bundle is complete.
+// All controller calls use the authenticated, loopback-only controller.
+// The CGI write lock serializes starts. The job lease spans polling requests.
+function speed_session() {
+	let session = read_json_object(PROBE_META_PATH,null);
+	if (!session) { return null; }
+	if (clock(true)[0] >= session.expires || (session.temporary && !probe_pid())) {
+		if (session.temporary) { stop_probe_daemon(); }
+		else { unlink(PROBE_META_PATH); }
+		return null;
+	}
+	return session;
+}
+
+function end_speed(session) {
+	if (session.temporary) { stop_probe_daemon(); }
+	else { unlink(PROBE_META_PATH); }
+}
+
 export function save_library(incoming) {
+	if (speed_session()) { return SPEED_BUSY; }
 	ensure_dirs();
 	if (!validate_library(incoming)) { return {status:'400 Bad Request',body:'{"error":"invalid_library"}'}; }
 	let current = read_library();
@@ -621,7 +645,9 @@ export function prepare_boot_config() {
 	ensure_dirs();
 	let state = read_json_object(PROXY_STATE_PATH, {});
 	if (state.enabled != true || !match(state.profileId ?? '', PROFILE_ID_RE)) { return false; }
-	let bundle = bundle_for(read_library(),state.profileId);
+	let boot_lib = read_library();
+	let bundle = bundle_for(boot_lib,state.profileId);
+	state.bundleRevision = profile_for(boot_lib,state.profileId)?.bundleRevision ?? LEGACY;
 	if (!validate_bundle(bundle)) { return false; }
 	let secret = trim(readfile(SECRET_PATH) ?? '') || random_hex(16);
 	writefile(SECRET_PATH, secret + '\n');
@@ -682,6 +708,7 @@ function start_proxy(profile_id, node_id) {
 	if (!save_json(PROXY_STATE_PATH, {
 		enabled: true,
 		profileId: pid,
+		bundleRevision: profile.bundleRevision ?? LEGACY,
 		selectedNodeId: built.selectedNodeId,
 		selectedNodeName: built.selectedNodeName,
 		skippedNodes: bundle.skippedNodes ?? 0,
@@ -758,6 +785,26 @@ function probe_bundle(bundle, targets) {
 	return {nodeMap:node_map, outbounds:filter(bundle.outbounds, row => tags[row.tag])};
 }
 
+function launch_probe(bundle,node_id,secret,speed) {
+	stop_probe_daemon();
+	let built = render_singbox_config(bundle,node_id,PROBE_CTRL_PORT,secret,true);
+	if (!save_json(PROBE_CFG_PATH,built.config) || !chmod(PROBE_CFG_PATH,MODE_FILE_PRIVATE)) { return LIBRARY_ERROR; }
+	system(sprintf(
+		'MYOPENWRT_SPEED_PROBE=%d HOME=%s GOMEMLIMIT=11MiB GOGC=30 GOMAXPROCS=2 start-stop-daemon -S -b -m -p %s -x %s -- run -c %s >/dev/null 2>&1',
+		speed ? 1 : 0, shell_quote(RUNTIME_DIR),shell_quote(PROBE_PID_PATH),SINGBOX_BIN,shell_quote(PROBE_CFG_PATH)
+	));
+	let ready = false;
+	for (let i=0;i<8;i++) {
+		if (probe_pid() && singbox_listening(PROBE_CTRL_PORT)) { ready = true; break; }
+		system('sleep 1');
+	}
+	if (!ready) {
+		stop_probe_daemon();
+		return {status:'504 Gateway Timeout',body:'{"error":"core_start_timeout"}'};
+	}
+	return null;
+}
+
 function probe_delays(profile_id, node_id, test_url, node_ids) {
 	if (!stat(SINGBOX_BIN)) {
 		return { status: '503 Service Unavailable', body: '{"error":"core_unavailable"}' };
@@ -786,24 +833,9 @@ function probe_delays(profile_id, node_id, test_url, node_ids) {
 	if (use_live) {
 		secret = trim(readfile(SECRET_PATH) ?? '');
 	} else {
-		stop_probe_daemon();
 		secret = random_hex(16);
-		let built = render_singbox_config(bundle,node_id,PROBE_CTRL_PORT,secret,true);
-		if (!save_json(PROBE_CFG_PATH,built.config)) { return LIBRARY_ERROR; }
-		chmod(PROBE_CFG_PATH,MODE_FILE_PRIVATE);
-		system(sprintf(
-			'HOME=%s GOMEMLIMIT=11MiB GOGC=30 GOMAXPROCS=2 start-stop-daemon -S -b -m -p %s -x %s -- run -c %s >/dev/null 2>&1',
-			shell_quote(RUNTIME_DIR),shell_quote(PROBE_PID_PATH),SINGBOX_BIN,shell_quote(PROBE_CFG_PATH)
-		));
-		let ready = false;
-		for (let i=0;i<8;i++) {
-			if (probe_pid() && singbox_listening(PROBE_CTRL_PORT)) { ready = true; break; }
-			system('sleep 1');
-		}
-		if (!ready) {
-			stop_probe_daemon();
-			return {status:'504 Gateway Timeout',body:'{"error":"core_start_timeout"}'};
-		}
+		let failure = launch_probe(bundle,node_id,secret,false);
+		if (failure) { return failure; }
 	}
 
 	let url_param = valid_url(test_url) ? test_url : DEFAULT_TEST_URL;
@@ -834,12 +866,67 @@ function probe_delays(profile_id, node_id, test_url, node_ids) {
 	return { status:'200 OK', body:sprintf('%J',{...proxy_status(pid,{currentId:pid}),measured}) };
 }
 
+function node_speed(body,session) {
+	let id = body.jobId;
+	if (!stat(SPEED_MARKER) || !stat(SINGBOX_BIN)) { return SPEED_UNAVAILABLE; }
+	if (type(id)!='string' || !match(id,/^[a-f0-9]{32}$/) || type(body.requestId)!='string' || !match(body.requestId,/^[a-f0-9]{32}$/)) { return INVALID_NODE; }
+	let cmd = { id, action:body.operation };
+	if (cmd.action == 'start') {
+		if (session) { return SPEED_BUSY; }
+		if (type(body.nodeId)!='string' || !match(body.nodeId,/^local-[0-9]{1,5}$/) ||
+		    type(body.profileId)!='string' || !match(body.profileId,PROFILE_ID_RE) ||
+		    index([50,100,250,500],body.limit)<0 || type(body.upload)!='bool') { return INVALID_NODE; }
+		let lib = read_library();
+		if (!lib || body.revision !== lib.revision) { return REVISION_ERROR; }
+		let profile = profile_for(lib,body.profileId);
+		let bundle = bundle_for(lib,body.profileId);
+		if (!profile || !validate_bundle(bundle) || !bundle.nodeMap[body.nodeId]) { return INVALID_NODE; }
+		let active = read_json_object(PROXY_STATE_PATH,{});
+		let live = singbox_listening(CTRL_PORT);
+		if (!live && (active.enabled || singbox_listening(TPROXY_PORT))) { return SPEED_BUSY; }
+		if (live && active.profileId !== body.profileId) {
+			return {status:'409 Conflict',body:'{"error":"different_profile"}'};
+		}
+		if (live && (active.bundleRevision ?? LEGACY) !== (profile.bundleRevision ?? LEGACY)) { return REVISION_ERROR; }
+		cmd.tag = bundle.nodeMap[body.nodeId].tag;
+		cmd.limit = body.limit;
+		cmd.upload = body.upload;
+		session = { id, temporary:!live, expires:clock(true)[0]+35 };
+		if (!live) {
+			let failure = launch_probe(probe_bundle(bundle,[body.nodeId]),body.nodeId,random_hex(16),true);
+			if (failure) { return failure; }
+		}
+		if (!save_json(PROBE_META_PATH,session)) { end_speed(session); return LIBRARY_ERROR; }
+	} else if (!session || id !== session.id || index(['poll','cancel'],cmd.action)<0) {
+		return {status:'404 Not Found',body:'{"error":"speed_expired"}'};
+	}
+	let secret = session.temporary ? read_json_object(PROBE_CFG_PATH,{})?.experimental?.clash_api?.secret : trim(readfile(SECRET_PATH) ?? '');
+	if (!secret) { end_speed(session); return SPEED_UNAVAILABLE; }
+	let job;
+	try {
+		job = clash_api_call(session.temporary ? PROBE_CTRL_PORT : CTRL_PORT,secret,'POST',SPEED_PATH,cmd);
+	} catch (error) {
+		end_speed(session);
+		return SPEED_UNAVAILABLE;
+	}
+	if (job.code != 200 || job.data?.id !== id) {
+		end_speed(session);
+		return job.code == 409 ? SPEED_BUSY : SPEED_UNAVAILABLE;
+	}
+	if (job.data.status != 'running' || cmd.action == 'cancel') { end_speed(session); }
+	return {status:'200 OK',body:sprintf('%J',job.data)};
+}
+
 export function handle_proxy_request(body) {
 	ensure_dirs();
 	let action = body?.action;
 	if (type(action) != 'string') {
 		return { status: '400 Bad Request', body: '{"error":"invalid_action"}' };
 	}
+	let session = speed_session();
+	if (action == 'speed') { return node_speed(body,session); }
+	if (session && action != 'stop') { return SPEED_BUSY; }
+	if (session) { end_speed(session); }
 	if (action == 'release') {
 		stop_probe_daemon();
 		return {status:'200 OK',body:sprintf('%J',proxy_status())};

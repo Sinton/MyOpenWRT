@@ -100,7 +100,7 @@ def firmware_lab(args):
            args.snapshot_source, args.known_hosts, browser_test)
 
 
-def firmware_candidate(store):
+def firmware_candidate(store, core=None):
     from builder.archive import MANIFEST as STAGED
 
     if platform.system() != "Linux" or not os.environ.get("SSH_CONNECTION"):
@@ -109,6 +109,10 @@ def firmware_candidate(store):
         raise SystemExit("Extract the firmware input archive and supply the remote --firmware-store.")
     if not all((store / folder).is_dir() for folder in ("downloads", "output")):
         raise SystemExit("The remote --firmware-store requires downloads/ and output/.")
+    if core and core != "sing-box-slim":
+        raise SystemExit("Only sing-box-slim is supported for proxy firmware candidates.")
+    command = ["python3", "-B", "/builder/singbox_builder.py", "firmware-slim"] if core else [
+        "bash", "/builder/imagebuilder.sh"]
     name = "myopenwrt-" + secrets.token_hex(6)
     image = name + ":builder"
     env = dict(os.environ, R4A_STORE=str(store), R4A_BUILDER_IMAGE=image,
@@ -118,7 +122,7 @@ def firmware_candidate(store):
     try:
         subprocess.run([*compose, "build", "builder"], cwd=ROOT, env=env, check=True)
         subprocess.run([*compose, "run", "--rm", "--no-deps", "--pull", "never", "-T",
-                        "builder", "bash", "/builder/imagebuilder.sh"], cwd=ROOT, env=env, check=True)
+                        "builder", *command], cwd=ROOT, env=env, check=True)
     finally:
         subprocess.run([*compose, "down"], cwd=ROOT, env=env, check=True)
         image_present = subprocess.run(["docker", "image", "inspect", image], cwd=ROOT, env=env,
@@ -163,12 +167,12 @@ def main():
     args = parser.parse_args()
     if args.reality_loopback and (args.action != "proxy-lab" or args.core not in {"sing-box-slim", "sing-box", "xray"}):
         parser.error("--reality-loopback requires proxy-lab with --core sing-box-slim, sing-box or xray")
-    if args.core and (not args.action.startswith("proxy-") or (args.action == "proxy-size" and args.core == "mihomo")):
+    if args.core and args.action != "firmware-candidate" and (not args.action.startswith("proxy-") or (args.action == "proxy-size" and args.core == "mihomo")):
         parser.error("--core requires a supported proxy action. Mihomo is RAM-only.")
     if args.action == "firmware-input":
         return firmware_input()
     if args.action == "firmware-candidate":
-        return firmware_candidate(args.firmware_store)
+        return firmware_candidate(args.firmware_store, args.core)
     if args.snapshot_source or args.known_hosts or args.action in {"device-lab", "firmware-lab", "proxy-lab", *RUNTIME_ACTIONS}:
         if (args.action not in {"build", "device-lab", "firmware-lab", "proxy-lab", *RUNTIME_ACTIONS}
                 or not (args.luci_origin and args.snapshot_source and args.known_hosts)):

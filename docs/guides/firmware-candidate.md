@@ -14,6 +14,10 @@ python3 build.py firmware-candidate --firmware-store /path/to/r4a-artifacts
 
 ImageBuilder 容器断网运行，校验工具包、官方内核和软件包签名。成功后，`output/myopenwrt-0.1.0-rc.1-<6位标识>/` 包含刷机镜像 `myopenwrt-0.1.0-rc.1-<6位标识>.bin`、包清单、元数据、校验报告和 SHA-256 摘要（`<6位标识>` 优先取 Git `HEAD` 前 6 位，无 Git 提交时取刷机镜像 SHA-256 前 6 位）。报告核对最终 SquashFS 中的服务、文件权限、启动链接以及引导区、环境区和 factory 的分区保护。
 
+### 启用指定节点带宽测速
+
+如需支持节点吞吐量测试，在上述远端构建命令增加 `--core sing-box-slim`。输入包包含定制控制器源码和构建逻辑。远端 `downloads/proxy-cache/` 需要 `builder/singbox_builder.py` 固定版本的 Go、sing-box 源码、离线模块缓存、ucode-mod-uclient 和代理内核模块。构建时检查缓存摘要，最终验证 SquashFS 中的内核和能力标记。普通版固件仍支持浏览器测速。仅同步页面和 ucode 无法增加内核的测速能力。
+
 ## 运行中管理页的同步与验收
 
 适用于已经在隔离的 R4A 内存系统中运行的 `/my-openwrt/`。确认电脑直连 LAN1，WAN 和 LAN2 空置，设备没有默认路由。使用本次内存启动已核验的 SSH 主机密钥文件。地址和密钥路径由执行环境提供，不在仓库保存凭据。

@@ -31,6 +31,14 @@
 - `api/` 与 `types/`：同源 CGI 通信封装与 `contracts.d.ts` 静态接口契约（配合根目录 `jsconfig.json` `checkJs` 检查）。
 - `styles/`：仅承载应用外壳布局（App Shell），业务专属样式下沉至对应业务组件。
 
+## 网络诊断与测速
+
+- 宽带测速由浏览器发起，自动模式仅在 Cloudflare 延迟探测失败时切换国内 CDN。国内源不提供上传。WAN 峰值取测试期内完整的接口采样区间，覆盖所有设备，不推断出口。
+- 代理管理的延迟测试走原有批量探测接口。带宽测速入口经内存状态预选订阅和节点，跳转到网络诊断后等待用户确认。结果按目标和设置区分，仅在当前会话保留。MB/s 和 Mbps 按十进制换算，只将单位偏好写入本机浏览器存储。
+- 固件通过 `proxy.nodeSpeed` 声明支持。管理员使用同源 `POST /cgi-bin/my-openwrt/proxy`，传入 `action=speed`、任务标识、独立请求标识和操作 start、poll、cancel。启动时验证订阅版本、节点、上传开关及流量上限。内核取对应节点的出站连接，仅允许固定的 HTTPS 测速源，禁止重定向。代理运行时仅支持当前运行订阅，停用时可以启动只加载一个节点的临时进程。不会修改默认出口或订阅选择。
+- 代理测速的 50、100、250、500 MB 上限针对 HTTP 测速数据，默认 100 MB。含上传时预留至少 20% 给上行。协议开销和服务商计费可能产生差异。任务最长 26 秒，临时进程另有退出保护。节点结果受 R4A 的 CPU 和加密性能影响。
+- 设置 `MYOPENWRT_TEST_SINGBOX` 指向已解压的固定版本 sing-box 源码，配置离线 Go 工具链后，根构建还会验证控制器及 MIPS 交叉编译。
+
 ## 构建与验证
 
 根目录执行 `python3 build.py build`，依次完成离线依赖校验、`tests/openwrt` 与 `tests/build` 单元测试、JS 语法检查、`tests/ui` 与 `tests/frontend` 静态架构及领域测试、四组 `dist/` 单文件页面构建以及 Playwright 端到端回归测试；执行 `python3 build.py firmware-input` 在 `dist/firmware/` 下生成 `myopenwrt-<版本>-<6位标识>.tar.gz` 固件输入包。

@@ -1,10 +1,9 @@
+import { chartScale, RateUnit } from './rates.js'
 import { SECOND_MS } from './refresh.js'
 
 const MINUTE = 60
 const HOUR = MINUTE * MINUTE
 const MIB = 1024 ** 2
-const KILO = 1000
-const MEGA = KILO ** 2
 const CHART_HEIGHT = 100
 const CHART_WIDTH = 600
 const GRID_STEPS = 4
@@ -24,19 +23,11 @@ export function trafficWindow(sample, seconds) {
   return [...earlier, ...sample.history].filter(point => Date.parse(point.time) >= start)
 }
 
-export function trafficChart(history, name, seconds) {
+export function trafficChart(history, name, seconds, preference = RateUnit.BITS) {
   const last = history.length - 1
   const series = history.map(point => point.ports[name])
   const maximum = Math.max(0, ...series.flat().filter(value => value !== null))
-  let scale = 1
-  let unit = 'bps'
-  if (maximum >= MEGA) {
-    scale = MEGA
-    unit = 'Mbps'
-  } else if (maximum >= KILO) {
-    scale = KILO
-    unit = 'kbps'
-  }
+  const { scale, unit } = chartScale(maximum, preference)
   const step = Math.max(1, Math.ceil(maximum / (scale * GRID_STEPS)))
   const ticks = Array.from({ length: GRID_STEPS + 1 }, (_, index) => ({
     top: index * CHART_HEIGHT / GRID_STEPS, label: step * (GRID_STEPS - index)

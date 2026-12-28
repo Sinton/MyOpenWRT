@@ -70,12 +70,12 @@ const designTokens = {
   }
 }
 
-const SPEEDTEST_ORIGINS = 'https://speed.cloudflare.com https://cdn.npmmirror.com'
+const SPEEDTEST_ORIGINS = { global: 'https://speed.cloudflare.com', domestic: 'https://cdn.npmmirror.com' }
 
 const sameOriginPolicy = {
   name: 'myopenwrt-same-origin-csp',
   transformIndexHtml(html) {
-    return html.replace("connect-src 'none'", `connect-src 'self' ${SPEEDTEST_ORIGINS}`)
+    return html.replace("connect-src 'none'", `connect-src 'self' ${Object.values(SPEEDTEST_ORIGINS).join(' ')}`)
   }
 }
 
@@ -85,6 +85,7 @@ export default defineConfig(({ mode }) => {
     root: target.root,
     envDir: resolve('.'),
     define: {
+      __SPEED_ORIGINS__: JSON.stringify(SPEEDTEST_ORIGINS),
       __MYOPENWRT_VERSION__: JSON.stringify(appVersion),
       __MYOPENWRT_GIT_HASH__: JSON.stringify(appGitHash)
     },

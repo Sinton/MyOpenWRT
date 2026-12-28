@@ -20,6 +20,7 @@ const luci = luciBase(managementOrigin())
 const readOnly = computed(() => props.readOnlyDevice ?? props.deviceMode)
 const context = createDashboard(Boolean(props.monitor), readOnly.value)
 if (props.monitor) { context.center = useMessageCenter(context,props.monitor) }
+context.state.canTestNode = Boolean(props.monitor?.admin)
 provide(dashboardKey, context)
 const { state, navigate, summary, open, toggleTheme } = context
 useHashRoute(context, computed(() => ({

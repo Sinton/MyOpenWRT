@@ -28,6 +28,7 @@ STARTUP_LINKS = {
 BUILDER = (
     "build.py", "compose.yaml", "docker/Dockerfile", "package.json",
     "builder/__init__.py", "builder/archive.py", "builder/image_check.py",
+    "builder/singbox_builder.py", "builder/speedtest.go",
     "builder/imagebuilder.sh", "builder/layout.py", "builder/ramtest.py",
 )
 

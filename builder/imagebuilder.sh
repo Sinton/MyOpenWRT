@@ -52,6 +52,7 @@ if [[ ${1:-} == --measure || ${1:-} == --candidate ]]; then
             packages+=" kmod-inet-diag kmod-tun"
             mkdir -p /work/files/usr/bin
             install -m 0755 /work/verified-custom/sing-box-slim /work/files/usr/bin/sing-box
+            touch /work/files/usr/share/myopenwrt/node-speed-v1
             report_suffix=wifi
             ;;
         sing-box)

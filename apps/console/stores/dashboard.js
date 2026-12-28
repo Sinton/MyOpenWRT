@@ -4,7 +4,7 @@ import { LogTab } from '@/domain/monitor/logs.js'
 import { LivePage } from '@/domain/navigation.js'
 import { NetworkTab, SystemTab } from '@/domain/network/management.js'
 import {
-  readDarkPreference,
+  readRatePreference, writeRatePreference, readDarkPreference,
   readReducedMotionPreference,
   writeDarkPreference,
   writeReducedMotionPreference
@@ -44,6 +44,9 @@ export function createDashboard(liveConsole = false, readOnlyDevice = false) {
       [Page.NETWORK]: NetworkTab.LAN,
       [Page.SYSTEM]: SystemTab.ACCOUNT
     },
+    rateUnit: readRatePreference(),
+    speedIntent: null,
+    testingSpeed: false,
     dark: readDarkPreference(),
     reduceMotion: readReducedMotionPreference(),
     menu: false,
@@ -179,8 +182,17 @@ export function createDashboard(liveConsole = false, readOnlyDevice = false) {
     state.backup = { settings: { ...state.settings }, time: clock(Date.now(), true) }
     log('已在当前页面备份模拟配置')
   }
+  function setRateUnit(unit) {
+    state.rateUnit = unit
+    writeRatePreference(unit)
+  }
+  function testNodeSpeed(profileId, nodeId) {
+    state.speedIntent = { profileId, nodeId }
+    navigate(Page.DIAG)
+  }
+  const speedResults = reactive(new Map())
   const subscriptions = createSubscriptions(state, log)
   return { state, now, frame, uptime, online, ports, ...subscriptions,
-    summary, open, navigate, openLogs, toggleTheme, setReduceMotion,
+    speedResults, testNodeSpeed, setRateUnit, summary, open, navigate, openLogs, toggleTheme, setReduceMotion,
     notify: message, change, switchScenario, run, backup }
 }

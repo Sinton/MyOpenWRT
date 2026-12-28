@@ -4,6 +4,7 @@ import { computed, ref } from 'vue'
 import { useDashboard } from '@/stores/dashboard.js'
 import { ranges, Timing, samples, clock } from '@/domain/dashboard.js'
 import { previewTimeOptions } from '@/domain/traffic/filters.js'
+import { displayRate, rateFactor } from '@/domain/monitor/rates.js'
 import './traffic-chart.css'
 
 const { state, now, frame } = useDashboard()
@@ -44,12 +45,12 @@ function inspect(event) {
   <div class="rates">
     <div v-for="track in tracks" :key="track.id" :class="track.id">
       <span class="arrow"><Icon :name="track.icon" :size="16"/></span>
-      <span>{{ track.label }}</span><strong>{{ current[track.id].toFixed(1) }}</strong> Mbps
+      <span>{{ track.label }}</span><strong>{{ displayRate(current[track.id],state.rateUnit) }}</strong> {{state.rateUnit}}
     </div>
   </div>
   <div class="plot" @pointermove="inspect" @pointerdown="inspect" @pointerleave="focus = null" @pointercancel="focus = null">
     <div v-for="mark in axis" :key="mark" class="gridline" :style="{bottom: mark*100+'%'}">
-      <span>{{mark * range.scale}}</span>
+      <span>{{mark * range.scale / rateFactor(state.rateUnit)}}</span>
     </div>
     <svg :viewBox="'0 0 '+maxX+' '+maxY" preserveAspectRatio="none" aria-hidden="true">
       <g v-for="track in paths" :key="track.id" :class="track.id">
@@ -64,7 +65,7 @@ function inspect(event) {
     <div class="hair" v-if="focus !== null" :style="{left:focus*100/Timing.INTERVALS+'%'}">
       <div class="hint" :class="{flip:focus > Timing.INTERVALS/2}">
         <b>{{ clock(series[focus].time, true) }}</b>
-        <span v-for="t in tracks" :key="t.id">{{t.label}} {{series[focus][t.id].toFixed(1)}} Mbps</span>
+        <span v-for="t in tracks" :key="t.id">{{t.label}} {{displayRate(series[focus][t.id],state.rateUnit)}} {{state.rateUnit}}</span>
       </div>
     </div>
   </div>

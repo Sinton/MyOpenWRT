@@ -85,15 +85,16 @@ async function measureLatency(endpoint, signal, onTick) {
         throw createAbortError()
       }
       if (samples.length === 0 && index >= 1) {
-        throw error
+        if (isAbortError(error)) { throw new Error('延迟探测超时，请检查线路或更换测速源。') }
+        throw new Error('无法连接测速源，请检查网络或更换测速源。')
       }
     } finally {
       clearTimeout(timer)
       unlink()
     }
   }
-  if (!samples.length) {
-    throw new Error('Latency probe failed')
+  if (samples.length < 2) {
+    throw new Error('有效延迟样本不足，请重新测速。')
   }
   return summarizeLatencies(samples)
 }
@@ -183,7 +184,7 @@ async function measureDownload(endpoint, signal, onTick) {
     throw createAbortError()
   }
   const totalElapsed = Math.min(performance.now() - started, DOWNLOAD_DURATION_MS + 400)
-  if (totalBytes <= 0) {
+  if (!windowEnded || totalBytes <= 0) {
     throw new Error('Zero download bytes')
   }
   if (warmupMark > 0 && totalElapsed - warmupMark >= 600 && totalBytes > warmupBytes) {
@@ -230,7 +231,11 @@ function measureUpload(endpoint, signal, onTick) {
       }
       cleanup()
       const elapsed = Math.min(performance.now() - started, UPLOAD_DURATION_MS + 300)
-      resolve(sent > 0 ? calculateMbps(sent, elapsed) : null)
+      if (completedBytes === 0) {
+        reject(new Error('Upload incomplete'))
+        return
+      }
+      resolve(calculateMbps(sent, elapsed))
     }
 
     function onParentAbort() {
@@ -280,8 +285,6 @@ function measureUpload(endpoint, signal, onTick) {
           } else {
             finishWindow()
           }
-        } else if (completedBytes + activeLoaded > 0) {
-          finishWindow()
         } else {
           finished = true
           cleanup()
@@ -290,10 +293,6 @@ function measureUpload(endpoint, signal, onTick) {
       }
       xhr.onerror = () => {
         if (finished) {
-          return
-        }
-        if (completedBytes + activeLoaded > 0) {
-          finishWindow()
           return
         }
         finished = true
@@ -307,72 +306,41 @@ function measureUpload(endpoint, signal, onTick) {
   })
 }
 
-export async function runSpeedTest({ target = SpeedTarget.GLOBAL, signal, onProgress }) {
-  const endpoint = SPEED_ENDPOINTS[target] ?? SPEED_ENDPOINTS[SpeedTarget.GLOBAL]
-  const dlWeight = endpoint.supportsUpload ? DOWNLOAD_WEIGHT : DOWNLOAD_ONLY_WEIGHT
-
-  const state = {
-    phase: SpeedPhase.LATENCY,
-    progress: 0,
-    endpointName: endpoint.name,
-    supportsUpload: endpoint.supportsUpload,
-    latencyMs: null,
-    jitterMs: null,
-    downloadMbps: null,
-    uploadMbps: null
+export async function runSpeedTest({ target, upload, signal, onProgress }) {
+  let endpoint = SPEED_ENDPOINTS[target] ?? SPEED_ENDPOINTS[SpeedTarget.GLOBAL]
+  let latency
+  function probe() {
+    onProgress({ phase: SpeedPhase.LATENCY, progress: 0, endpoint: endpoint.id })
+    return measureLatency(endpoint, signal, ratio => {
+      onProgress({ progress: Math.round(ratio * LATENCY_WEIGHT) })
+    })
   }
-
-  function emit(patch) {
-    Object.assign(state, patch)
-    onProgress?.({ ...state })
-  }
-
   try {
-    emit({ phase: SpeedPhase.LATENCY, progress: 2 })
-    const latency = await measureLatency(endpoint, signal, (ratio, partial) => {
-      emit({
-        progress: Math.round(ratio * LATENCY_WEIGHT),
-        latencyMs: partial.latencyMs,
-        jitterMs: partial.jitterMs
-      })
-    })
-    emit({
-      latencyMs: latency.latencyMs,
-      jitterMs: latency.jitterMs,
-      phase: SpeedPhase.DOWNLOAD,
-      progress: LATENCY_WEIGHT
-    })
-
-    const downloadMbps = await measureDownload(endpoint, signal, (ratio, liveMbps) => {
-      emit({
-        progress: LATENCY_WEIGHT + Math.round(ratio * dlWeight),
-        downloadMbps: liveMbps ?? state.downloadMbps
-      })
-    })
-    emit({
-      downloadMbps,
-      progress: LATENCY_WEIGHT + dlWeight
-    })
-
-    if (endpoint.supportsUpload) {
-      emit({ phase: SpeedPhase.UPLOAD })
-      const uploadMbps = await measureUpload(endpoint, signal, (ratio, liveMbps) => {
-        emit({
-          progress: LATENCY_WEIGHT + DOWNLOAD_WEIGHT + Math.round(ratio * UPLOAD_WEIGHT),
-          uploadMbps: liveMbps ?? state.uploadMbps
-        })
-      })
-      emit({ uploadMbps })
-    }
-
-    emit({ phase: SpeedPhase.DONE, progress: 100 })
-    return { ...state }
+    latency = await probe()
   } catch (error) {
-    if (isAbortError(error)) {
-      emit({ phase: SpeedPhase.ABORTED })
-      throw error
-    }
-    emit({ phase: SpeedPhase.ERROR })
-    throw new Error('无法连接测速源，请确认路由器 WAN 已接通外网或当前代理节点可用。')
+    if (target !== SpeedTarget.AUTO || signal.aborted) { throw error }
+    endpoint = SPEED_ENDPOINTS[SpeedTarget.DOMESTIC]
+    latency = await probe()
+  }
+  const send = upload && endpoint.supportsUpload
+  const weight = send ? DOWNLOAD_WEIGHT : DOWNLOAD_ONLY_WEIGHT
+  onProgress({ ...latency, phase: SpeedPhase.DOWNLOAD, progress: LATENCY_WEIGHT })
+  try {
+    const downloadMbps = await measureDownload(endpoint, signal, (ratio, liveMbps) => {
+      onProgress({ progress: LATENCY_WEIGHT + Math.round(ratio * weight), liveMbps })
+    })
+    onProgress({ downloadMbps, liveMbps: null })
+  } catch {
+    throw new Error('下载测速失败，未获得完整的下载样本。')
+  }
+  if (!send) { return }
+  onProgress({ phase: SpeedPhase.UPLOAD, progress: LATENCY_WEIGHT + DOWNLOAD_WEIGHT })
+  try {
+    const uploadMbps = await measureUpload(endpoint, signal, (ratio, liveMbps) => {
+      onProgress({ progress: LATENCY_WEIGHT + DOWNLOAD_WEIGHT + Math.round(ratio * UPLOAD_WEIGHT), liveMbps })
+    })
+    onProgress({ uploadMbps, liveMbps: null })
+  } catch {
+    throw new Error('上传测速失败，已保留下载和延迟结果。')
   }
 }

@@ -5,6 +5,8 @@ const PROXY_ENDPOINT = '../cgi-bin/my-openwrt/proxy'
 const PROXY_TIMEOUT_MS = 25000
 const fallbackError = '代理内核操作失败，请检查订阅配置后重试。'
 const errors = Object.freeze({
+  speed_unavailable:'当前代理内核未提供节点带宽测速，请检查固件版本。',
+  speed_expired:'测速任务已结束或失效，请重新测速。',
   core_down:'代理内核未运行，请检查服务状态。',
   busy:'路由器正在处理其他代理操作。',
   duplicate_request:'请求已处理，请刷新状态。',
@@ -33,6 +35,12 @@ export function proxyError(reason) {
  * @returns {Promise<import('@/types/contracts.js').ProxyRuntimeStatus>}
  */
 export async function controlProxy(payload) {
+  const result = await proxyRequest(payload)
+  if (typeof result.running!=='boolean') { throw new Error('未能确认代理状态，请刷新。') }
+  return result
+}
+
+async function proxyRequest(payload) {
   const id = requestId()
   const headers = {
     Accept: TELEMETRY_ACCEPT,
@@ -55,9 +63,23 @@ export async function controlProxy(payload) {
     throw new Error(error.name === 'TimeoutError' ? '操作超时，请先核对路由器当前状态。' : fallbackError)
   }
   const result = await response.json().catch(() => ({}))
+  if (response.status === 401) { throw new Error('会话已失效，请重新登录。') }
   if (!response.ok) {
     throw new Error(Object.hasOwn(errors, result.error) ? errors[result.error] : fallbackError)
   }
-  if (typeof result.running!=='boolean') { throw new Error('未能确认代理状态，请刷新。') }
+  return result
+}
+
+/**
+ * @param {'start'|'poll'|'cancel'} operation
+ * @param {string} jobId
+ * @param {Partial<import('@/types/contracts.js').NodeSpeedOptions>} options
+ * @returns {Promise<import('@/types/contracts.js').NodeSpeedSnapshot>}
+ */
+export async function speedCommand(operation, jobId, options = {}) {
+  const result = await proxyRequest({ ...options, action: 'speed', operation, jobId })
+  if (result.id !== jobId || !['running','failed','done','cancelled'].includes(result.status)) {
+    throw new Error('无法确认节点测速任务状态。')
+  }
   return result
 }

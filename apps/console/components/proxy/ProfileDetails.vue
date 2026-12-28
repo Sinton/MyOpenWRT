@@ -5,7 +5,7 @@ import { ref, computed, watch } from 'vue'
 import { useDashboard } from '@/stores/dashboard.js'
 import { Source, View, Limits } from '@/domain/proxy/profiles.js'
 import SubscriptionUsage from './SubscriptionUsage.vue'
-const { state, profile, locked, mutating, canQueue, probeState, choose, proxyRuntime, probeDelays, nodeDelay } = useDashboard()
+const { testNodeSpeed, state, profile, locked, mutating, canQueue, probeState, choose, proxyRuntime, probeDelays, nodeDelay } = useDashboard()
 const tab = ref(View.SERVERS)
 const query = ref('')
 const page = ref(1)
@@ -62,7 +62,7 @@ const details = computed(() => {
       <Button v-if="tab===View.SERVERS && proxyRuntime.available && profile.nodes.some(node=>node.supported!==false)"
         variant="secondary" :busy="proxyRuntime.busy==='delay'"
         :disabled="!!state.busy || locked" @click="probeDelays()">
-        {{proxyRuntime.busy==='delay' ? '正在测速…' : '全部测速'}}
+        {{proxyRuntime.busy==='delay' ? '正在测延迟…' : '全部测延迟'}}
       </Button>
     </div>
     <Feedback v-if="!visible.length" block>
@@ -75,7 +75,9 @@ const details = computed(() => {
         <NodeOption :node="node" :delay="nodeDelay(node.id)" :disabled="!!state.busy || mutating"
           :selected="profile.selected===node.id" @click="choose(node)"/>
         <Button v-if="proxyRuntime.probeBatch && node.supported!==false" variant="link"
-          :label="'测速 '+node.name" :disabled="!canQueue" :busy="!!probeState(node.id)" @click="probeDelays(node.id)">测速</Button>
+          :label="'测延迟 '+node.name" :disabled="!canQueue" :busy="!!probeState(node.id)" @click="probeDelays(node.id)">测延迟</Button>
+        <Button v-if="state.canTestNode && proxyRuntime.nodeSpeed && node.supported!==false" variant="link"
+          :label="'测速 '+node.name" :disabled="mutating" @click="testNodeSpeed(profile.id,node.id)">测速</Button>
       </div>
     </div>
     <div v-else-if="tab===View.GROUPS" class="group-list">
@@ -103,5 +105,5 @@ const details = computed(() => {
 
 <style scoped>
 .node-line {display:flex;align-items:center;gap:var(--space-3);min-width:0}
-.node-line > :last-child:not(:only-child) {flex-shrink:0}
+.node-line > :not(:first-child) {flex-shrink:0}
 </style>

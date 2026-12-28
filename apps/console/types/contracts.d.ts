@@ -41,6 +41,7 @@ export interface SystemBoardSummary {
 
 export interface ProxyRuntimeStatus {
   available: boolean
+  nodeSpeed?: boolean
   geoipCN?: boolean
   probing?: boolean
   probeMemoryKiB?: number | null
@@ -165,6 +166,25 @@ export interface ProxyControlRequest {
   nodeId?: string | null
   nodeIds?: string[]
   testUrl?: string
+}
+
+export interface NodeSpeedOptions {
+  profileId: string
+  nodeId: string
+  revision: number
+  limit: 50 | 100 | 250 | 500
+  upload: boolean
+}
+
+export interface NodeSpeedSnapshot {
+  id: string
+  status: 'running' | 'done' | 'failed' | 'cancelled'
+  phase: 'latency' | 'download' | 'upload'
+  latencies: number[] | null
+  down: number
+  up: number
+  downMs: number
+  upMs: number
 }
 
 export interface PortForwardRule {

@@ -1,7 +1,7 @@
 import { cgiFetch, DEVICE_CGI_ROOT, FirmwareSessionExpired, FORBIDDEN, UNAUTHORIZED } from './client.js'
 import { firmwareRequest } from './firmware.js'
 
-const firmware = import.meta.env?.MODE === 'firmware'
+const firmware = import.meta.env?.MODE === 'firmware' || import.meta.env?.MODE === 'preview'
 const DEVICE_ENDPOINT = DEVICE_CGI_ROOT + 'logs'
 const DEFAULT_LINES = 250
 

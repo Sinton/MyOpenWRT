@@ -4,7 +4,8 @@ import {
   SpeedPhase,
   SpeedTarget,
   summarizeLatencies
-} from '@/domain/network/speedtest.js'
+} from '../domain/network/speedtest.js'
+import { setPreviewWanSpeedBurst } from './previewBackend.js'
 
 const LATENCY_SAMPLES = 5
 const PROBE_TIMEOUT_MS = 5000
@@ -306,7 +307,66 @@ function measureUpload(endpoint, signal, onTick) {
   })
 }
 
+async function runPreviewSpeedTest({ target, upload, signal, onProgress }) {
+  const endpoint = target === SpeedTarget.DOMESTIC
+    ? SPEED_ENDPOINTS[SpeedTarget.DOMESTIC]
+    : SPEED_ENDPOINTS[SpeedTarget.GLOBAL]
+  const send = Boolean(upload && endpoint.supportsUpload)
+  const stepDelay = ms => new Promise((resolve, reject) => {
+    if (signal?.aborted) {
+      reject(createAbortError())
+      return
+    }
+    const timer = setTimeout(resolve, ms)
+    signal?.addEventListener('abort', () => {
+      clearTimeout(timer)
+      reject(createAbortError())
+    }, { once: true })
+  })
+
+  try {
+    onProgress({ phase: SpeedPhase.LATENCY, progress: 8, endpoint: endpoint.id })
+    await stepDelay(140)
+    onProgress({
+      latencyMs: endpoint.id === SpeedTarget.DOMESTIC ? 14 : 26,
+      jitterMs: 1.8,
+      phase: SpeedPhase.DOWNLOAD,
+      progress: LATENCY_WEIGHT
+    })
+    const downSteps = [268.4, 412.6, 486.4]
+    setPreviewWanSpeedBurst({ downMbps: 512.8, upMbps: 14.2 })
+    for (let idx = 0; idx < downSteps.length; idx += 1) {
+      await stepDelay(160)
+      const weight = send ? DOWNLOAD_WEIGHT : DOWNLOAD_ONLY_WEIGHT
+      onProgress({
+        progress: LATENCY_WEIGHT + Math.round(((idx + 1) / downSteps.length) * weight),
+        liveMbps: downSteps[idx]
+      })
+    }
+    onProgress({ downloadMbps: 486.4, liveMbps: null })
+    if (!send) {
+      return
+    }
+    onProgress({ phase: SpeedPhase.UPLOAD, progress: LATENCY_WEIGHT + DOWNLOAD_WEIGHT })
+    const upSteps = [34.2, 48.8, 52.6]
+    setPreviewWanSpeedBurst({ downMbps: 8.4, upMbps: 55.2 })
+    for (let idx = 0; idx < upSteps.length; idx += 1) {
+      await stepDelay(150)
+      onProgress({
+        progress: LATENCY_WEIGHT + DOWNLOAD_WEIGHT + Math.round(((idx + 1) / upSteps.length) * UPLOAD_WEIGHT),
+        liveMbps: upSteps[idx]
+      })
+    }
+    onProgress({ uploadMbps: 52.6, liveMbps: null })
+  } finally {
+    setPreviewWanSpeedBurst(null)
+  }
+}
+
 export async function runSpeedTest({ target, upload, signal, onProgress }) {
+  if (import.meta.env?.MODE === 'preview') {
+    return runPreviewSpeedTest({ target, upload, signal, onProgress })
+  }
   let endpoint = SPEED_ENDPOINTS[target] ?? SPEED_ENDPOINTS[SpeedTarget.GLOBAL]
   let latency
   function probe() {

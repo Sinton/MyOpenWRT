@@ -5,27 +5,34 @@ import { Page, Panel, appGitHash, appVersion, device, portNames, ranges, routerD
 import { preferredPortName } from '@/domain/traffic/filters.js'
 import { dashboardKey, createDashboard } from '@/stores/dashboard.js'
 import DashboardDialogs from './DashboardDialogs.vue'
-import { previewViews } from '@/views/preview.js'
-import { LivePage, liveViews, navigation } from '@/domain/navigation.js'
+import { LivePage, navigation } from '@/domain/navigation.js'
 import { luciBase, managementOrigin } from '@/domain/tools/directory.js'
 import MessageBell from '@/components/monitor/MessageBell.vue'
 import { useHashRoute } from '@/composables/useHashRoute.js'
 import { useMessageCenter } from '@/composables/useMessageCenter.js'
 import MonitorView from '@/views/MonitorView.vue'
+import ProxyView from '@/views/ProxyView.vue'
 
 const props = defineProps({
-  monitor:Object, deviceMode:Boolean, readOnlyDevice:Boolean,
+  monitor:Object, isPreview:Boolean, deviceMode:Boolean, readOnlyDevice:Boolean,
   signingOut:Boolean, endSession:Function
 })
 const luci = luciBase(managementOrigin())
-const readOnly = computed(() => props.readOnlyDevice ?? props.deviceMode)
-const context = createDashboard(Boolean(props.monitor), readOnly.value, props.monitor?.onSessionExpired)
+const readOnly = computed(() => props.readOnlyDevice ?? (props.deviceMode && !props.isPreview))
+const context = createDashboard(
+  Boolean(props.monitor),
+  readOnly.value,
+  props.isPreview ? msg => context.notify(msg || '已在样板站模拟会话更新') : props.monitor?.onSessionExpired
+)
+if (props.isPreview && props.monitor) {
+  props.monitor.onSessionExpired = msg => context.notify(msg || '已在样板站模拟会话更新')
+}
 if (props.monitor) { context.center = useMessageCenter(context,props.monitor) }
 watchEffect(() => {
   context.state.canTestNode = Boolean(props.monitor?.admin)
 })
 provide(dashboardKey, context)
-const { state, navigate, summary, open, toggleTheme } = context
+const { state, navigate, open, toggleTheme } = context
 useHashRoute(context, computed(() => ({
   live: Boolean(props.monitor),
   admin: Boolean(props.monitor?.admin),
@@ -50,7 +57,6 @@ const primary = computed(() =>
   navigation(Boolean(props.monitor), props.monitor?.admin)
     .filter(item => !readOnly.value || item.name !== Page.PROXY)
 )
-const live = computed(() => props.monitor && liveViews.includes(state.page))
 const firmware = computed(() => {
   if (!props.monitor) { return device.firmware }
   return props.monitor.sample ? 'OpenWrt ' + props.monitor.sample.version : ''
@@ -64,7 +70,6 @@ function more() {
   state.menu = false
   open(Panel.MORE)
 }
-const normal = computed(() => summary?.value === '网络正常')
 function closeMenu() {
   state.menu = false
   menuOpen.value.focus()
@@ -111,21 +116,20 @@ function closeMenu() {
     <header>
       <button class="icon mobile" ref="menuOpen" aria-label="打开菜单" @click="state.menu=true"><Icon name="Menu" :size="22"/></button>
       <h1>{{state.page===LivePage.PORTS ? activeNav : state.page}}</h1>
-      <Tag v-if="!monitor && state.page!==Page.PROXY" tone="preview">模拟数据</Tag>
+      <Tag v-if="isPreview" tone="preview">模拟数据</Tag>
       <div class="tools">
-        <span v-if="monitor" class="health" :class="{warn:monitor.error || !monitor.sample}"><StatusDot :tone="monitor.error || !monitor.sample ? 'warning' : 'positive'" glow>{{monitor.status}}</StatusDot></span>
-        <button v-else class="health" :class="{warn:!normal}" @click="navigate(Page.DIAG)"><StatusDot :tone="normal ? 'positive' : 'warning'" glow>{{summary}}</StatusDot></button>
+        <span class="health" :class="{warn:monitor?.error || !monitor?.sample}"><StatusDot :tone="monitor?.error || !monitor?.sample ? 'warning' : 'positive'" glow>{{monitor?.status ?? '正在连接'}}</StatusDot></span>
         <span class="divider"/>
         <Button variant="icon" :aria-label="state.dark ? '浅色模式' : '深色模式'" @click="toggleTheme"><Icon :name="state.dark?'Sun':'Moon'" :size="20"/></Button>
         <MessageBell v-if="monitor"/>
-        <Button v-else variant="icon" label="事件记录" icon="ScrollText" :size="20" @click="open(Panel.LOG)"/>
         <Button v-if="endSession" variant="icon" label="退出登录" icon="LogOut" :busy="signingOut" @click="endSession"/>
       </div>
     </header>
     <div class="workspace">
-      <MonitorView v-if="live" v-model="selectedPort" v-model:seconds="selectedRange"
-        v-model:resource-seconds="monitor.resourceSeconds" :monitor="monitor" :luci="luci" :device-mode="readOnly"/>
-      <component v-else :is="previewViews[state.page]" :key="state.page"/>
+      <ProxyView v-if="state.page===Page.PROXY"/>
+      <MonitorView v-else v-model="selectedPort" v-model:seconds="selectedRange"
+        v-model:resource-seconds="monitor.resourceSeconds" :monitor="monitor" :luci="luci"
+        :device-mode="readOnly" :is-preview="isPreview"/>
     </div>
   </main>
   <DashboardDialogs :device-mode="deviceMode"/>

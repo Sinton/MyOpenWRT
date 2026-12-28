@@ -64,7 +64,7 @@
 | Tag | tone 支持 neutral、preview、positive、warning、danger 和 info |
 | Badge | count 为正数时显示数量，超过 max 时显示上限和加号，默认上限为 99 |
 | FilterChip | v-model 绑定布尔选中状态，默认插槽提供名称，可选 count 和 disabled。使用 aria-pressed 表达多项独立筛选 |
-| Skeleton | 页面与区块加载骨架。variant 支持 block、lines、card、form、table、panel，rows 控制占位行数，animated 控制微光动效并遵循减少动态效果偏好，默认插槽或 label 提供无障碍状态说明 |
+| Skeleton | 页面与区块加载骨架。variant 支持 block、lines、card、form、table、panel，headless 可隐藏 card 与 panel 内置骨架标题头以便嵌入外层 Card，rows 控制占位行数，animated 控制微光动效并遵循减少动态效果偏好，默认插槽或 label 提供无障碍状态说明 |
 | Feedback | state 支持 loading、empty 和 error，loading 状态委托 Skeleton 展示骨架占位；block 用于大块内容，icon 可指定状态图标。默认插槽提供状态文案，action 插槽提供重试、清除筛选等操作 |
 | Popover | label 提供标题和触发按钮名称，v-model 控制开关。trigger 插槽放触发图标，actions 插槽放标题操作，默认插槽接收 close。桌面锚定按钮，宽度不超过 560 px 时切换为底部模态面板。Esc 关闭后焦点返回触发按钮 |
 | Switch | label、checked、disabled，触发 toggle |

@@ -1,7 +1,7 @@
 <script setup>
-import { Card, Feedback } from '@myopenwrt/ui'
+import { Button, Card, Feedback, Icon } from '@myopenwrt/ui'
 import { computed, toRefs } from 'vue'
-import { Page } from '@/domain/dashboard.js'
+import { Page, Panel, routerSample } from '@/domain/dashboard.js'
 import { LogTab } from '@/domain/monitor/logs.js'
 import { LivePage } from '@/domain/navigation.js'
 import { useDashboard } from '@/stores/dashboard.js'
@@ -22,9 +22,9 @@ import WanView from './WanView.vue'
 import SystemDetailsView from './SystemDetailsView.vue'
 import SystemStatus from '@/components/common/SystemStatus.vue'
 
-const props = defineProps({ monitor:{type:Object,required:true}, luci:String, deviceMode:Boolean })
+const props = defineProps({ monitor:{type:Object,required:true}, luci:String, deviceMode:Boolean, isPreview:Boolean })
 const { sample, error, lastSuccess, resourceSample } = toRefs(props.monitor)
-const { state, navigate, openLogs } = useDashboard()
+const { state, open, navigate, openLogs } = useDashboard()
 const page = computed(() => state.page)
 const { TRAFFIC:traffic, PORTS:ports, LOGS:logs } = LivePage
 const selected = defineModel({type:String,required:true})
@@ -81,7 +81,11 @@ function handleTopologyLink(port) {
     @internet="handleTopologyNode(TopologyNode.INTERNET)"
     @router="handleTopologyNode(TopologyNode.ROUTER)"
     @peer="handleTopologyNode(TopologyNode.PEER)"
-    @link="handleTopologyLink"/>
+    @link="handleTopologyLink">
+    <Button v-if="isPreview && routerSample" variant="link" :disabled="!!state.busy" aria-haspopup="dialog" @click="open(Panel.SNAPSHOT)">
+      {{Panel.SNAPSHOT}}<Icon name="ChevronRight" :size="14"/>
+    </Button>
+  </NetworkTopology>
   <div v-if="overview" class="split">
     <LiveTraffic v-model="selected" v-model:seconds="seconds" :sample="sample"/>
     <ProxyService :device-mode="deviceMode"/>

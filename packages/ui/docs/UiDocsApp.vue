@@ -1,5 +1,5 @@
 <script setup>
-import { Alert, Badge, Button, Card, CopyText, Collapse, CollapseItem, Disclosure, Dropdown, FormItem, Link, SelectableItem, Skeleton, StatusDot, Tooltip, Feedback, FilterChip, Icon, Input, Mask, Modal,
+import { ActionBar, Alert, Badge, Button, Card, CopyText, Collapse, CollapseItem, Dialog, Disclosure, Dropdown, FormItem, Link, Menu, SelectableItem, Skeleton, StatusDot, Tooltip, Feedback, FilterChip, Icon, Input, Mask, Modal,
   Pagination, Popover, Progress, Search, Segmented, Select, SelectOption, SelectOptGroup, MenuItem, SettingRow, Statistic, Switch, Table, Tabs, Tag, Toast } from '@myopenwrt/ui'
 import tokens from '@myopenwrt/ui/tokens'
 import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
@@ -10,6 +10,8 @@ import NetworkTopology from '@/components/common/topology/NetworkTopology.vue'
 
 const expanded = ref('')
 const sectionOpen = ref(false)
+const inlineMenuOpen = ref(false)
+const skeletonHeadless = ref(false)
 const exampleValue = ref('')
 const sizes = [
   {name:'small',label:'紧凑'},
@@ -31,7 +33,12 @@ const feedbackOptions = [
 const feedback = ref(feedbackOptions[0].value)
 const feedbackText = {loading:'正在读取…',empty:'暂无记录',error:'读取失败'}
 const skeletonOptions = [
-  {value:'lines',label:'文本行'}, {value:'form',label:'表单'}, {value:'table',label:'表格'}, {value:'panel',label:'面板'}
+  {value:'lines',label:'文本行'},
+  {value:'card',label:'卡片'},
+  {value:'form',label:'表单'},
+  {value:'table',label:'表格'},
+  {value:'panel',label:'面板'},
+  {value:'block',label:'数值块'}
 ]
 const skeletonVariant = ref(skeletonOptions[0].value)
 const page = ref(1)
@@ -102,6 +109,8 @@ function reset() {
   size.value = defaultSize
   expanded.value = ''
   sectionOpen.value = false
+  inlineMenuOpen.value = false
+  skeletonHeadless.value = false
   exampleValue.value = ''
   compact.value = false
   masked.value = false
@@ -163,7 +172,7 @@ function reset() {
     </div>
     <div id="overlay" class="equal" @keydown.esc="masked=false">
       <Card title="弹窗与遮罩">
-        <template #actions><small>Modal · Mask · Toast</small></template>
+        <template #actions><small>Modal · Dialog · Mask · Toast</small></template>
         <div class="examples inline">
           <Button variant="primary" @click="modalOpen=true">打开弹窗</Button>
           <Button @click="masked=!masked">{{masked ? '移除遮罩':'显示遮罩'}}</Button>
@@ -183,15 +192,20 @@ function reset() {
       </Card>
     </div>
     <Card title="骨架占位">
-      <template #actions><small>Skeleton</small></template>
+      <template #actions>
+        <div class="inline">
+          <Switch label="无头部骨架" :checked="skeletonHeadless" @toggle="skeletonHeadless=$event"/>
+          <small>Skeleton</small>
+        </div>
+      </template>
       <Tabs v-model="skeletonVariant" :options="skeletonOptions" label="骨架布局"/>
       <div class="skeleton-demo">
-        <Skeleton :variant="skeletonVariant" :rows="3" label="正在加载示例内容"/>
+        <Skeleton :variant="skeletonVariant" :headless="skeletonHeadless" :rows="3" label="正在加载示例内容"/>
       </div>
     </Card>
     <div class="equal" id="controls">
       <Card title="文本输入">
-        <template #actions><small>FormItem · Input</small></template>
+        <template #actions><small>FormItem · Input · ActionBar</small></template>
         <div class="stack fields">
           <FormItem label="名称" v-slot="{control}">
             <Input v-bind="control" v-model="title" :control-size="size" placeholder="请输入名称"/>
@@ -200,6 +214,10 @@ function reset() {
             <Input v-bind="control" v-model="note" multiline rows="2" placeholder="输入多行内容"/>
           </FormItem>
         </div>
+        <ActionBar>
+          <Button variant="link" @click="title='';note=''">清空输入</Button>
+          <Button variant="primary" @click="modalOpen=true">预览输入</Button>
+        </ActionBar>
       </Card>
       <Card title="提醒与筛选">
         <template #actions><small>Badge · FilterChip · Popover</small></template>
@@ -253,6 +271,9 @@ function reset() {
             <MenuItem command="edit" icon="Pencil">编辑</MenuItem>
           </Dropdown>
         </SettingRow>
+        <Disclosure v-model="inlineMenuOpen" label="内联菜单容器" summary="Menu">
+          <Menu label="内联菜单示例" :items="actions" @command="previewCommand"/>
+        </Disclosure>
         <SettingRow label="最近操作" :value="command || '—'"/>
       </Card>
     </div>
@@ -333,10 +354,10 @@ function reset() {
       <div class="inline"><Icon name="EthernetPort"/>WAN 连接<Switch label="WAN 连接" :checked="online" @toggle="online=$event"/></div>
       <Segmented label="下游设备" v-model="peer" :options="peers"/>
     </div>
-    <Modal :title="dialog" @dismiss="dialog=''">
+    <Dialog :title="dialog" @dismiss="dialog=''">
       <SettingRow label="WAN" :value="network.wan.speed"/>
       <SettingRow label="LAN1" :value="network.peer.name"/>
-    </Modal>
+    </Dialog>
     <Modal v-model:open="modalOpen" title="弹窗示例">
       <SettingRow label="名称" :value="title || device.name"/>
       <SettingRow label="备注" :value="note || '—'"/>

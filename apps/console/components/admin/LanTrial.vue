@@ -16,7 +16,7 @@ const timer=setInterval(()=>{now.value=Date.now()},SECOND)
 onScopeDispose(()=>clearInterval(timer))
 watch(()=>props.trial.remaining,value=>{deadline.value=Date.now()+value*SECOND},{immediate:true})
 const remaining=computed(()=>Math.max(0,Math.ceil((deadline.value-now.value)/SECOND)))
-const atNew=computed(()=>location.hostname===props.trial.address)
+const atNew=computed(()=>import.meta.env.MODE==='preview' || location.hostname===props.trial.address)
 const address=computed(()=>managementUrl(props.trial.address,location.href))
 const previous=computed(()=>managementUrl(props.trial.previous,location.href))
 async function submit(action) {

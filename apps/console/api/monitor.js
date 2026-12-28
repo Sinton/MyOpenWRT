@@ -3,7 +3,7 @@ import { firmwareRequest } from './firmware.js'
 
 export { FirmwareSessionExpired }
 
-const firmware = import.meta.env?.MODE === 'firmware'
+const firmware = import.meta.env?.MODE === 'firmware' || import.meta.env?.MODE === 'preview'
 const DEVICE_STATUS = DEVICE_CGI_ROOT + 'status'
 const DEVICE_USAGE = DEVICE_CGI_ROOT + 'usage'
 

@@ -3,7 +3,6 @@ import { computed, ref, watch } from 'vue'
 import { Alert, Button, Card, Feedback, Link, Modal, Progress, SettingRow, Skeleton, StatusDot, Switch, Tag } from '@myopenwrt/ui'
 import PageSkeleton from '@/components/common/PageSkeleton.vue'
 import NetworkTopology from '@/components/common/topology/NetworkTopology.vue'
-import PreviewTopology from '@/components/common/topology/PreviewTopology.vue'
 import MacAddress from '@/components/common/MacAddress.vue'
 import WanForm from '@/components/wan/WanForm.vue'
 import { useDashboard } from '@/stores/dashboard.js'
@@ -17,10 +16,8 @@ import { actions, canConfirm, connectionLabel, WanAction, wanReason } from '@/do
 const props = defineProps({monitor:Object,luci:String})
 const emit = defineEmits(['select-port'])
 const dashboard = useDashboard()
-const {navigate,openLogs,ports,state,change} = dashboard
+const {navigate,openLogs,state} = dashboard
 const {runtime,saved,loading,error,actionError,busy,action,ready,remaining,prepare,cancel,execute,reload} = useWan(props.monitor,dashboard)
-const deviceOnly = import.meta.env?.MODE === 'firmware' || import.meta.env?.MODE === 'device'
-const preview = !deviceOnly && !props.monitor
 const sample = computed(()=>props.monitor?.sample)
 const network = computed(()=>{
   if (!sample.value) { return null }
@@ -39,7 +36,6 @@ const title = computed(()=>actions[action.value] ?? '')
 const reason = computed(()=>wanReason(runtime.value))
 const degraded = computed(()=>error.value || actionError.value)
 const confirmText = computed(()=>{
-  if (preview) { return '仅模拟操作，不会更改路由器配置。' }
   if (action.value===WanAction.APPLY) {
     return '应用 '+draftProtocol.value+' 设置将中断 WAN 连接。请在 '+runtime.value.timeout+' 秒内检查上网情况并确认保留，否则路由器会恢复原配置。'
   }
@@ -50,7 +46,7 @@ const confirmText = computed(()=>{
 const details = computed(()=>{
   const status = runtime.value
   if (!status) { return [] }
-  const rows = [['当前协议',status.protocol],['WAN 协商速率',preview ? ports.value[0].speed : network.value?.wan.speed]]
+  const rows = [['当前协议',status.protocol],['WAN 协商速率',network.value?.wan.speed]]
   if (status.uptime!==undefined) {
     rows.push(['本次在线时长',status.up ? duration(status.uptime) : '—'],
       ['IPv4 地址',status.ipv4?.join(' · ')],['IPv6 地址',status.ipv6?.join(' · ')],
@@ -82,8 +78,7 @@ function handleTopologyLink(port) {
 }
 </script>
 <template>
-  <PreviewTopology v-if="preview" :protocol="runtime?.protocol" :connected="runtime?.up"/>
-  <NetworkTopology v-else-if="sample" :network="network"
+  <NetworkTopology v-if="sample" :network="network"
     @internet="handleTopologyNode(TopologyNode.INTERNET)"
     @router="handleTopologyNode(TopologyNode.ROUTER)"
     @peer="handleTopologyNode(TopologyNode.PEER)"
@@ -94,7 +89,7 @@ function handleTopologyLink(port) {
       <template #action><Button variant="link" :disabled="busy || loading" @click="reload">重新读取</Button></template>
     </Alert>
   </Card>
-  <PageSkeleton v-if="!runtime && loading" :page="Page.WAN" :include-topology="!preview && !sample && !degraded"
+  <PageSkeleton v-if="!runtime && loading" :page="Page.WAN" :include-topology="!sample && !degraded"
     :animated="!state.reduceMotion" status-text="正在读取宽带状态…"/>
   <div v-if="runtime" class="equal wan-panels">
     <Card title="宽带连接">
@@ -121,7 +116,7 @@ function handleTopologyLink(port) {
         </div>
       </template>
       <template v-else-if="saved">
-        <WanForm ref="form" :key="saved.revision" :saved="saved" :preview="preview" :disabled="busy || !ready"
+        <WanForm ref="form" :key="saved.revision" :saved="saved" :disabled="busy || !ready"
           @apply="prepare(WanAction.APPLY,$event)" @protocol="draftProtocol=$event"/>
       </template>
       <Skeleton v-else-if="loading" variant="form" :rows="4">正在读取配置…</Skeleton>
@@ -142,12 +137,8 @@ function handleTopologyLink(port) {
         <MacAddress :value="sample.macs.wan" label="WAN MAC 地址"/>
       </SettingRow>
       <SettingRow v-for="[label,value] in details" :key="label" :label="label" :value="value || '—'"/>
-      <SettingRow v-if="preview" label="流量分载加速">
-        <Switch label="流量分载加速" :checked="state.settings.offload" :disabled="!!pending || busy"
-          @toggle="change('offload',$event,$event ? '模拟开启流量分载' : '模拟关闭流量分载')"/>
-      </SettingRow>
       <Alert v-if="reason" class="reason" type="warning">{{reason}}</Alert>
-      <template #footer v-if="!preview">
+      <template #footer>
         <div class="inline links">
           <Button variant="link" icon="ScrollText" :size="15" @click="openLogs(LogTab.SYSLOG)">系统日志</Button>
           <Link v-if="luci" external :href="luci+'admin/network/network'">网络接口</Link>
@@ -160,7 +151,7 @@ function handleTopologyLink(port) {
     <p>{{confirmText}}</p>
     <template #footer>
       <Button :disabled="busy" @click="cancel">取消</Button>
-      <Button variant="primary" :busy="busy" @click="submit">{{preview ? '确认模拟':'确认操作'}}</Button>
+      <Button variant="primary" :busy="busy" @click="submit">确认操作</Button>
     </template>
   </Modal>
 </template>

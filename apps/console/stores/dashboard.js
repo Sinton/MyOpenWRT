@@ -1,6 +1,5 @@
 import { inject, onScopeDispose, reactive, ref } from 'vue'
 import { createSubscriptions } from './subscriptions.js'
-import { createPreviewSandbox, createPreviewState } from './previewSandbox.js'
 import { LogTab } from '@/domain/monitor/logs.js'
 import { LivePage } from '@/domain/navigation.js'
 import { NetworkTab, SystemTab } from '@/domain/network/management.js'
@@ -18,12 +17,10 @@ export const dashboardKey = Symbol('dashboard')
 export const useDashboard = () => inject(dashboardKey)
 
 const LIVE_CLOCK_INTERVAL_MS = 30 * Timing.SECOND
-const deviceOnly = import.meta.env.MODE === 'firmware' || import.meta.env.MODE === 'device'
 
 export function createDashboard(liveConsole = false, readOnlyDevice = false, onSessionExpired = null) {
   const start = Date.now()
   const now = ref(start)
-  const clockInterval = (!deviceOnly && !liveConsole) ? Timing.SECOND : LIVE_CLOCK_INTERVAL_MS
   let timer
   let hideMessage
 
@@ -33,13 +30,12 @@ export function createDashboard(liveConsole = false, readOnlyDevice = false, onS
       now.value = Date.now()
       timer = setInterval(() => {
         now.value = Date.now()
-      }, clockInterval)
+      }, LIVE_CLOCK_INTERVAL_MS)
     }
   }
   syncTimer()
   document.addEventListener('visibilitychange', syncTimer)
 
-  const previewFields = (!deviceOnly && !liveConsole) ? createPreviewState(start) : {}
   const state = reactive({
     page: Page.HOME,
     logTab: LogTab.SYSLOG,
@@ -58,9 +54,9 @@ export function createDashboard(liveConsole = false, readOnlyDevice = false, onS
     profiles: [],
     currentId: null,
     editId: null,
-    canFetchSubscriptions: liveConsole && !readOnlyDevice,
-    notice: '',
-    ...previewFields
+    persistentSubscriptions: liveConsole && !readOnlyDevice,
+    canFetchSubscriptions: import.meta.env.MODE === 'firmware' && liveConsole && !readOnlyDevice,
+    notice: ''
   })
 
   onScopeDispose(() => {
@@ -77,13 +73,9 @@ export function createDashboard(liveConsole = false, readOnlyDevice = false, onS
     }, Timing.TOAST)
   }
 
-  const sandbox = (!deviceOnly && !liveConsole)
-    ? createPreviewSandbox(state, now, start, message)
-    : null
-
-  const log = sandbox
-    ? sandbox.log
-    : (label, port) => message(port ? port + ' · ' + label : label)
+  function log(label, port) {
+    message(port ? port + ' · ' + label : label)
+  }
 
   function open(panel, id = state.currentId) {
     if (state.busy) {
@@ -140,7 +132,6 @@ export function createDashboard(liveConsole = false, readOnlyDevice = false, onS
   return {
     state,
     now,
-    ...(sandbox ?? {}),
     ...subscriptions,
     speedResults,
     testNodeSpeed,

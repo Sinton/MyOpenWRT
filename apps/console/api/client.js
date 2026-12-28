@@ -1,4 +1,5 @@
 import { requestId } from './requestId.js'
+import { handlePreviewCgi } from './previewBackend.js'
 
 export const FIRMWARE_CGI_ROOT = '../cgi-bin/my-openwrt/'
 export const DEVICE_CGI_ROOT = './cgi-bin/telemetry/'
@@ -53,8 +54,17 @@ export function cgiFetch(url, {
       body = JSON.stringify(payload)
     }
   }
+  const resolvedMethod = method ?? (payload !== undefined ? 'POST' : 'GET')
+  if (import.meta.env?.MODE === 'preview') {
+    return handlePreviewCgi(url, {
+      method: resolvedMethod,
+      headers,
+      body,
+      signal: combineSignal(signal, timeoutMs)
+    })
+  }
   return fetch(url, {
-    method: method ?? (payload !== undefined ? 'POST' : 'GET'),
+    method: resolvedMethod,
     headers,
     body,
     cache: 'no-store',

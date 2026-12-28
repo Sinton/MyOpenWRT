@@ -3,7 +3,6 @@ import { FirmwareSessionExpired } from '@/api/monitor.js'
 import { changeWan, readWanConfig, readWanStatus } from '@/api/wan.js'
 import { SAMPLE_SECONDS, SECOND_MS } from '@/domain/monitor/refresh.js'
 import { WanAction, readableStatus, wanPayload } from '@/domain/network/wan.js'
-import { previewWan } from '@/domain/network/wanPreview.js'
 
 const POLL_MS = SAMPLE_SECONDS*SECOND_MS
 const READ_TIMEOUT = 12000
@@ -12,11 +11,8 @@ const done = {
   [WanAction.CONFIRM]:'已保留宽带配置', [WanAction.ROLLBACK]:'已请求恢复原配置'
 }
 
-const deviceOnly = import.meta.env.MODE === 'firmware' || import.meta.env.MODE === 'device'
-
 export function useWan(monitor,dashboard) {
-  const preview = deviceOnly || monitor ? null : previewWan(dashboard)
-  const managed = Boolean(preview || monitor?.firmware)
+  const managed = Boolean(monitor?.firmware)
   const snapshot = ref(null)
   const runtime = computed(()=>managed ? snapshot.value : readableStatus(monitor.sample))
   const saved = ref(null)
@@ -57,7 +53,7 @@ export function useWan(monitor,dashboard) {
     const timeout = setTimeout(()=>request.abort(),READ_TIMEOUT)
     loading.value = true
     try {
-      const status = preview ? preview.status() : await readWanStatus(request.signal)
+      const status = await readWanStatus(request.signal)
       if (current!==generation) { return }
       const ended = snapshot.value?.pending && !status.pending
       snapshot.value = status
@@ -66,7 +62,7 @@ export function useWan(monitor,dashboard) {
       if (!status.writable || status.pending) {
         saved.value = null
       } else if (reset || ended || !saved.value) {
-        const config = preview ? preview.config() : await readWanConfig(request.signal)
+        const config = await readWanConfig(request.signal)
         if (current!==generation) { return }
         saved.value = config
       }
@@ -86,7 +82,6 @@ export function useWan(monitor,dashboard) {
   function prepare(next,values) {
     if (busy.value || action.value || error.value) { return }
     formValues = values ? wanPayload(values) : null
-    if (preview && values) { formValues.ipv6 = values.ipv6 }
     action.value = next
   }
   function cancel() {
@@ -106,10 +101,9 @@ export function useWan(monitor,dashboard) {
     if (configChange) { payload.config = formValues }
     let reload = false
     try {
-      if (preview) { preview.change(next,payload) }
-      else { await changeWan(next,payload) }
+      await changeWan(next,payload)
       reload = configChange || Boolean(pending)
-      if (!disposed && done[next]) { dashboard.notify((preview ? '模拟 · ' : '')+done[next]) }
+      if (!disposed && done[next]) { dashboard.notify(done[next]) }
     } catch (reason) {
       if (!disposed && !expire(reason)) {
         actionError.value = reason.constructor===Error ? reason.message : '操作结果未知，请核对连接状态后再操作。'

@@ -8,7 +8,7 @@ import { makeProfile } from '@/domain/proxy/profiles.js'
 import { Panel } from '@/domain/dashboard.js'
 
 export function createSubscriptions(state, log, onSessionExpired = null) {
-  const persistent = state.canFetchSubscriptions
+  const persistent = state.persistentSubscriptions ?? state.canFetchSubscriptions
   let disposed = false
   onScopeDispose(()=>{ disposed = true })
 

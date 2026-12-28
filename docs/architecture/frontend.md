@@ -25,10 +25,10 @@
 ## 管理中台（`apps/console/`）内部层次
 
 - `components/<模块>/`：按领域组织业务组件（`admin/`、`common/`、`monitor/`、`proxy/`、`tools/`、`traffic/`、`wan/`），严禁反向引用 `views/` 或直接发起 `fetch`。
-- `views/` 与 `layouts/`：组合业务组件、管理侧边栏、页头与全局跨页弹窗。
-- `domain/`：纯函数领域模型（导航与 Hash 路由解析、主题偏好持久化、Clash 到 `sing-box` 编译、端口转发解析、日志 ANSI 着色与中文诊断）。
-- `composables/` 与 `stores/`：管理响应式状态树、URL Hash 双向同步、请求轮询与连续异常指数退避；离线演示沙盒独立收敛于 `stores/previewSandbox.js`，在构建实机目标（`firmware` / `device`）时由编译期常量自动剔除。
-- `api/` 与 `types/`：以 `api/client.js` 为单一同源 CGI 传输底座（统一请求头、幂等键、超时控制与 `401` 会话过期拦截），配合 `contracts.d.ts` 与根目录 `jsconfig.json` `checkJs` 检查。
+- `views/` 与 `layouts/`：组合业务组件、管理侧边栏、页头与全局跨页弹窗。离线样板站（`preview`）与实机固件（`firmware`）完全共用同一套 8 模块视图树（`MonitorView` + `ProxyView`），杜绝双套视图分叉失步。
+- `domain/`：纯函数领域模型（导航与 Hash 路由解析、主题偏好持久化、Clash 到 `sing-box` 编译、端口转发解析与分页、自定义域名校验、日志 ANSI 着色与中文诊断）。
+- `composables/` 与 `stores/`：管理响应式状态树、URL Hash 双向同步、请求轮询与连续异常指数退避。
+- `api/` 与 `types/`：以 `api/client.js` 为单一同源 CGI 传输底座（统一请求头、幂等键、超时控制与 `401` 会话过期拦截），配合 `contracts.d.ts` 与根目录 `jsconfig.json` `checkJs` 检查；离线样板站内存态 CGI 模拟器独立集中于 `api/previewBackend.js`，在构建实机目标（`firmware` / `device`）时由编译期常量自动剔除。
 - `styles/`：仅承载应用外壳布局（App Shell），业务专属样式下沉至对应业务组件。
 
 ## 网络诊断与测速

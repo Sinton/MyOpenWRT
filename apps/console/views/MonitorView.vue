@@ -6,7 +6,7 @@ import { LogTab } from '@/domain/monitor/logs.js'
 import { LivePage } from '@/domain/navigation.js'
 import { useDashboard } from '@/stores/dashboard.js'
 import { clockTime } from '@/domain/monitor/telemetry.js'
-import { liveNetwork } from '@/domain/network/topology.js'
+import { TopologyNode, liveNetwork, resolveTopologyLinkAction, resolveTopologyNodeAction } from '@/domain/network/topology.js'
 import PageSkeleton from '@/components/common/PageSkeleton.vue'
 import NetworkTopology from '@/components/common/topology/NetworkTopology.vue'
 import TrafficTotals from '@/components/traffic/TrafficTotals.vue'
@@ -40,6 +40,24 @@ function showTraffic(port) {
   selected.value = port.name
   navigate(traffic)
 }
+function applyTopologyAction(action) {
+  if (!action) { return }
+  if (action.port) {
+    selected.value = action.port
+  }
+  navigate(action.page, action.options)
+}
+function handleTopologyNode(node) {
+  applyTopologyAction(resolveTopologyNodeAction(node, network.value, {
+    admin: Boolean(props.monitor.admin),
+    currentPage: page.value
+  }))
+}
+function handleTopologyLink(port) {
+  applyTopologyAction(resolveTopologyLinkAction(port, {
+    admin: Boolean(props.monitor.admin)
+  }))
+}
 </script>
 <template>
 <LanTrial v-if="monitor.admin && sample?.lanTrial" :key="sample.lanTrial.id" :trial="sample.lanTrial" :monitor="monitor"/>
@@ -52,15 +70,18 @@ function showTraffic(port) {
 </Card>
 <PageSkeleton v-else-if="!sample && page!==traffic && page!==logs && page!==Page.WAN && !adminPage"
   :page="page" :animated="!state.reduceMotion"/>
-<WanView v-if="page===Page.WAN" :monitor="monitor" :luci="luci"/>
+<WanView v-if="page===Page.WAN" :monitor="monitor" :luci="luci" @select-port="selected=$event"/>
 <AdminView v-if="adminPage" :key="page" :monitor="monitor" :page="page" :luci="luci"/>
 <PageSkeleton v-if="!sample && !error && adminPage && diagnose"
   :page="ports" :animated="!state.reduceMotion" status-text="正在读取网口状态…"/>
 <template v-if="sample && page!==traffic && page!==logs && page!==Page.WAN">
   <SystemDetailsView v-if="page===LivePage.SYSTEM" :sample="sample" :resource-sample="resourceSample"
     v-model:resource-seconds="resourceSeconds" :luci="luci" :address="address" :stamp="stamp"/>
-  <NetworkTopology v-if="overview" :network="network" @internet="showTraffic(network.wan)"
-    @router="navigate(ports)" @diagnose="navigate(ports)" @peer="showTraffic(network.lan)"/>
+  <NetworkTopology v-if="overview" :network="network"
+    @internet="handleTopologyNode(TopologyNode.INTERNET)"
+    @router="handleTopologyNode(TopologyNode.ROUTER)"
+    @peer="handleTopologyNode(TopologyNode.PEER)"
+    @link="handleTopologyLink"/>
   <div v-if="overview" class="split">
     <LiveTraffic v-model="selected" v-model:seconds="seconds" :sample="sample"/>
     <ProxyService :device-mode="deviceMode"/>

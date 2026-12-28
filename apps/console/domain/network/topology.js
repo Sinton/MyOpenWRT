@@ -1,16 +1,76 @@
-import { device, inactive, routerDisplayNames } from '../dashboard.js'
+import { Page, device, inactive, routerDisplayNames } from '../dashboard.js'
 import { duration, linkRate } from '../monitor/telemetry.js'
+import { LivePage } from '../navigation.js'
+import { NetworkTab } from './management.js'
 
 export const Peer = Object.freeze({ MESH:'mesh', LAN:'wired' })
 export const Downstream = Object.freeze({ BE3600_PRO:'be3600-pro' })
-const previewPort = port => ({ ...port, connected:port.speed!==inactive })
-const livePort = port => ({ name:port.name, speed:linkRate(port), connected:port.speed>0 })
+export const TopologyNode = Object.freeze({
+  INTERNET: 'internet',
+  ROUTER: 'router',
+  PEER: 'peer'
+})
+
+const DEGRADED_PREVIEW_SPEED = '100 Mbps'
+
+function previewPort(port, healthy) {
+  const connected = port.speed !== inactive
+  return {
+    ...port,
+    connected,
+    healthy: healthy === undefined ? connected : Boolean(healthy)
+  }
+}
+
+function livePort(port, healthy) {
+  const connected = port.speed > 0
+  return {
+    name: port.name,
+    speed: linkRate(port),
+    connected,
+    healthy: healthy === undefined ? connected : Boolean(healthy)
+  }
+}
+
+export function diagnoseDestination(admin) {
+  return admin ? Page.DIAG : LivePage.PORTS
+}
+
+export function resolveTopologyLinkAction(port, { admin = false } = {}) {
+  if (port?.healthy) {
+    return { page: LivePage.TRAFFIC, port: port.name }
+  }
+  return { page: diagnoseDestination(admin), port: null }
+}
+
+export function resolveTopologyNodeAction(node, network, { admin = false, currentPage = '' } = {}) {
+  if (node === TopologyNode.INTERNET) {
+    if (currentPage === Page.WAN) {
+      if (network?.wan?.healthy) {
+        return null
+      }
+      return { page: diagnoseDestination(admin), port: null }
+    }
+    return { page: Page.WAN, port: null }
+  }
+  if (node === TopologyNode.ROUTER) {
+    return { page: LivePage.SYSTEM, port: null }
+  }
+  if (node === TopologyNode.PEER) {
+    if (admin) {
+      return { page: Page.NETWORK, options: { networkTab: NetworkTab.LAN }, port: null }
+    }
+    return resolveTopologyLinkAction(network?.lan, { admin: false })
+  }
+  return null
+}
 
 export function previewNetwork(ports, uptime, protocol, online) {
+  const wanHealthy = ports[0].speed !== inactive && Boolean(online) && ports[0].speed !== DEGRADED_PREVIEW_SPEED
   return {
     name:device.topologyName, address:device.lan, uptime,
     internet:online ? protocol + ' · ' + device.bandwidth + ' Mbps' : '宽带断开',
-    wan:previewPort(ports[0]), lan:previewPort(ports[1]),
+    wan:previewPort(ports[0], wanHealthy), lan:previewPort(ports[1]),
     peer:{ kind:Peer.MESH, name:device.downstream, detail:'Mesh 主路由' }
   }
 }
@@ -29,6 +89,8 @@ export function liveNetwork(sample, address) {
   return {
     name, address, uptime:duration(sample.uptime),
     internet:sample.protocol + ' · ' + (sample.wanUp ? '已启用' : '未接通'),
-    wan:livePort(wan), lan:livePort(lan), peer
+    wan:livePort(wan, Boolean(wan.speed > 0 && sample.wanUp)),
+    lan:livePort(lan, Boolean(lan.speed > 0)),
+    peer
   }
 }

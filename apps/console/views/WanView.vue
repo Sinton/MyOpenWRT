@@ -11,10 +11,11 @@ import { useWan } from '@/composables/useWan.js'
 import { Protocol, Page, duration } from '@/domain/dashboard.js'
 import { LivePage } from '@/domain/navigation.js'
 import { LogTab } from '@/domain/monitor/logs.js'
-import { liveNetwork } from '@/domain/network/topology.js'
+import { TopologyNode, liveNetwork, resolveTopologyLinkAction, resolveTopologyNodeAction } from '@/domain/network/topology.js'
 import { actions, canConfirm, connectionLabel, WanAction, wanReason } from '@/domain/network/wan.js'
 
 const props = defineProps({monitor:Object,luci:String})
+const emit = defineEmits(['select-port'])
 const dashboard = useDashboard()
 const {navigate,openLogs,ports,state,change} = dashboard
 const {runtime,saved,loading,error,actionError,busy,action,ready,remaining,prepare,cancel,execute,reload} = useWan(props.monitor,dashboard)
@@ -61,11 +62,32 @@ function submit() {
   if (action.value===WanAction.APPLY) { form.value?.clearPassword() }
   execute()
 }
+function applyTopologyAction(target) {
+  if (!target) { return }
+  if (target.port) {
+    emit('select-port', target.port)
+  }
+  navigate(target.page, target.options)
+}
+function handleTopologyNode(node) {
+  applyTopologyAction(resolveTopologyNodeAction(node, network.value, {
+    admin: Boolean(props.monitor?.admin),
+    currentPage: state.page
+  }))
+}
+function handleTopologyLink(port) {
+  applyTopologyAction(resolveTopologyLinkAction(port, {
+    admin: Boolean(props.monitor?.admin)
+  }))
+}
 </script>
 <template>
   <PreviewTopology v-if="preview" :protocol="runtime?.protocol" :connected="runtime?.up"/>
-  <NetworkTopology v-else-if="sample" :network="network" @internet="navigate(LivePage.TRAFFIC)"
-    @peer="navigate(LivePage.TRAFFIC)" @router="navigate(LivePage.PORTS)" @diagnose="navigate(LivePage.PORTS)"/>
+  <NetworkTopology v-else-if="sample" :network="network"
+    @internet="handleTopologyNode(TopologyNode.INTERNET)"
+    @router="handleTopologyNode(TopologyNode.ROUTER)"
+    @peer="handleTopologyNode(TopologyNode.PEER)"
+    @link="handleTopologyLink"/>
   <PageSkeleton v-else-if="!degraded && (runtime || !loading)" page="topology" :animated="!state.reduceMotion"/>
   <Card v-if="degraded">
     <Alert type="error">{{degraded}}

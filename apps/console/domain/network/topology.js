@@ -5,6 +5,7 @@ import { NetworkTab } from './management.js'
 
 export const Peer = Object.freeze({ MESH:'mesh', LAN:'wired' })
 export const Downstream = Object.freeze({ BE3600_PRO:'be3600-pro' })
+export const MESH_DETAIL = '全屋路由套装'
 export const TopologyNode = Object.freeze({
   INTERNET: 'internet',
   ROUTER: 'router',
@@ -71,7 +72,7 @@ export function previewNetwork(ports, uptime, protocol, online) {
     name:device.topologyName, address:device.lan, uptime,
     internet:online ? protocol + ' · ' + device.bandwidth + ' Mbps' : '宽带断开',
     wan:previewPort(ports[0], wanHealthy), lan:previewPort(ports[1]),
-    peer:{ kind:Peer.MESH, name:device.downstream, detail:'Mesh 主路由' }
+    peer:{ kind:Peer.MESH, name:device.downstream, detail:MESH_DETAIL }
   }
 }
 
@@ -82,7 +83,7 @@ export function liveNetwork(sample, address) {
   const lan = local.find(port => port.speed > 0) ?? local[0] ?? wan
   const isMesh = sample.downstream === Downstream.BE3600_PRO
   const peer = isMesh
-    ? { kind:Peer.MESH, name:device.downstream, detail:lan.speed ? 'Mesh 主路由' : inactive }
+    ? { kind:Peer.MESH, name:device.downstream, detail:lan.speed ? MESH_DETAIL : inactive }
     : { kind:Peer.LAN, name:'有线局域网', detail:lan.speed ? '链路已建立' : inactive }
   const model = sample.system?.model
   const name = model ? routerDisplayNames(model, true).topology : device.topologyName

@@ -31,7 +31,7 @@ export const appVersionLabel = formatAppVersion()
 export const device = Object.freeze({
   name: 'MyOpenWRT', model: '小米 R4A 千兆版', topologyName: 'Xiaomi 路由器 4A 千兆版',
   firmware: 'OpenWrt 25.12.7', platform: 'MediaTek MT7621A', lan: '192.168.88.1',
-  downstream: 'BE 3600 Pro', mesh: '192.168.31.1', bandwidth: 500
+  downstream: 'Xiaomi BE3600 Pro', mesh: '192.168.31.1', bandwidth: 500
 })
 const R4A_MODEL_RE = /mi router 4a gigabit/i
 export function routerDisplayNames(boardModel, isLive = false) {

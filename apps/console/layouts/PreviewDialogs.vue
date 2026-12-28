@@ -14,7 +14,7 @@ const descriptions = {
   [Panel.REBOOT]: '模拟重启将重置页面内的运行时间，不会重启真实设备。',
   [Panel.RESTORE]: '使用本次会话中的备份覆盖当前模拟配置。',
   [Panel.UPDATE]: 'MyOpenWRT ' + appVersionLabel + ' · 基于 ' + device.firmware + '。当前为离线原型，未连接路由器，无法检查或安装更新。',
-  [Panel.MESH]: 'BE 3600 Pro 使用 WAN 口连接 MyOpenWRT 的 LAN1。Wi-Fi、Mesh 和终端权限继续在小米路由器上管理。'
+  [Panel.MESH]: 'Xiaomi BE3600 Pro（全屋路由套装）使用 WAN 口连接 MyOpenWRT 的 LAN1。Wi-Fi、Mesh 和终端权限继续在小米路由器上管理。'
 }
 const confirmable = computed(() => [Panel.REBOOT, Panel.DIAL, Panel.RESTORE].includes(state.panel))
 </script>

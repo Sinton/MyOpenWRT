@@ -27,12 +27,15 @@ export function portOptionsFor(ports, usageDays) {
 
 export function preferredPortName(ports, currentName) {
   if (!Array.isArray(ports) || !ports.length) {
-    return currentName || portNames[1]
+    return currentName || portNames[0]
   }
   if (currentName && ports.some(port => port.name === currentName)) {
     return currentName
   }
-  const lanPorts = ports.filter(port => port.role === 'lan' || (port.role !== 'wan' && port.name !== 'WAN'))
-  const connectedLan = lanPorts.find(port => port.speed > 0)
-  return (connectedLan ?? lanPorts[0] ?? ports[0]).name
+  const wanPort = ports.find(port => port.role === 'wan' || port.name === 'WAN')
+  if (wanPort) {
+    return wanPort.name
+  }
+  const connectedPort = ports.find(port => port.speed > 0)
+  return (connectedPort ?? ports[0]).name
 }

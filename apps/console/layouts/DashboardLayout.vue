@@ -32,7 +32,7 @@ useHashRoute(context, computed(() => ({
   readOnly: Boolean(readOnly.value)
 })))
 const menuOpen = ref(null)
-const selectedPort = ref(portNames[1])
+const selectedPort = ref(portNames[0])
 const selectedRange = ref(ranges[0].seconds)
 watch(() => props.monitor?.sample?.ports, ports => {
   if (ports?.length) {

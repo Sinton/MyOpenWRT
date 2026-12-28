@@ -1,13 +1,19 @@
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { Alert, Button, Card, Select, Feedback, Skeleton, Statistic, Table } from '@myopenwrt/ui'
 import { formatBytes } from '@/domain/format/bytes.js'
-import { portOptions } from '@/domain/traffic/filters.js'
+import { portOptionsFor } from '@/domain/traffic/filters.js'
 import { useTrafficUsage } from '@/composables/useTrafficUsage.js'
 
-defineProps({ showPortPicker: Boolean })
+const props = defineProps({ showPortPicker: Boolean, ports: Array })
 const port = defineModel('port', { type: String, required: true })
 const { usage, loading, error, refresh } = useTrafficUsage()
+const availablePorts = computed(() => portOptionsFor(props.ports, usage.value?.days))
+watch(availablePorts, list => {
+  if (list.length && !list.some(item => item.value === port.value)) {
+    port.value = list[0].value
+  }
+}, { immediate: true })
 const DEFAULT_HISTORY_DAYS = 7
 const historyOptions = [
   { value: 1, label: '今天' },
@@ -39,7 +45,7 @@ const history = computed(() => {
 <template>
   <Card class="recorded-traffic" title="流量统计">
     <template #actions>
-      <Select v-if="showPortPicker" label="统计网口" :options="portOptions" v-model="port"/>
+      <Select v-if="showPortPicker" label="统计网口" :options="availablePorts" v-model="port"/>
       <small v-else>{{port}}</small>
     </template>
     <div class="totals">

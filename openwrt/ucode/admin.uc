@@ -1,5 +1,6 @@
 import { resolver, dns_plan, flush_dns, mark_neighbors, internet_status, probe_host } from './operations.uc';
 import { configure, finish_trial, lan_trial, settings_view, valid_lease } from './configuration.uc';
+import { discover_ports } from './ports.uc';
 import { open, readfile, stat, popen, glob, realpath } from 'fs';
 
 const OK = '200 OK';
@@ -36,12 +37,19 @@ function interface_mac(name) {
 	if (!complete(name, IFNAME) || name == '.' || name == '..') { return null; }
 	return mac_file(NET + name + '/address');
 }
-export function wired_macs(bus) {
+export function wired_macs(bus, sample_ports) {
 	let lan = bus.call('network.interface.lan', 'status')?.device;
 	let wan = bus.call('network.interface.wan', 'status')?.device;
-	return { lan:interface_mac(lan), wan:interface_mac(wan), ports:{
-		WAN:interface_mac('wan'), LAN1:interface_mac('lan1'), LAN2:interface_mac('lan2')
-	} };
+	let port_macs = {};
+	let entries = (type(sample_ports) == 'array' && length(sample_ports)) ? sample_ports : discover_ports(bus);
+	for (let item in entries) {
+		let key = item?.name;
+		let ifname = item?.device ?? (type(key) == 'string' ? lc(key) : null);
+		if (type(key) == 'string' && length(key)) {
+			port_macs[key] = interface_mac(ifname);
+		}
+	}
+	return { lan:interface_mac(lan), wan:interface_mac(wan), ports:port_macs };
 }
 export function matching_phy(path, devices) {
 	if (type(path) != 'string' || !length(path)) { return null; }

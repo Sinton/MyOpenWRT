@@ -2,6 +2,7 @@
 import { Button, Icon, Link, Mask, StatusDot, Tag, Toast } from '@myopenwrt/ui'
 import { ref, provide, computed, watch } from 'vue'
 import { Page, Panel, appGitHash, appVersion, device, portNames, ranges, routerDisplayNames } from '@/domain/dashboard.js'
+import { preferredPortName } from '@/domain/traffic/filters.js'
 import { dashboardKey, createDashboard } from '@/stores/dashboard.js'
 import DashboardDialogs from './DashboardDialogs.vue'
 import { previewViews } from '@/views/preview.js'
@@ -31,6 +32,11 @@ useHashRoute(context, computed(() => ({
 const menuOpen = ref(null)
 const selectedPort = ref(portNames[1])
 const selectedRange = ref(ranges[0].seconds)
+watch(() => props.monitor?.sample?.ports, ports => {
+  if (ports?.length) {
+    selectedPort.value = preferredPortName(ports, selectedPort.value)
+  }
+}, { immediate: true })
 watch(() => props.monitor?.sample?.proxy, proxy => {
   if (proxy) { context.syncProxy(proxy) }
 })

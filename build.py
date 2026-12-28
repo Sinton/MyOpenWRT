@@ -234,8 +234,11 @@ def main():
     run("exec", "vite", "build", "--mode", "device")
     run("exec", "vite", "build", "--mode", "firmware")
     run("exec", "vite", "build", "--mode", "ui-docs")
-    run("exec", "node", "--test", "tests/frontend/console-preview.test.js")
-    run("exec", "node", "--test", "tests/frontend/console-firmware.test.js")
+    e2e_suites = [
+        "tests/frontend/console-preview.test.js",
+        *(path.relative_to(ROOT).as_posix() for path in sorted((ROOT / "tests/frontend/e2e").glob("*.test.js"))),
+    ]
+    run("exec", "node", "--test", *e2e_suites)
     MANIFEST.parent.mkdir(parents=True, exist_ok=True)
     MANIFEST.write_text(json.dumps(signature(pages(), args.luci_origin)))
     print(CONSOLE_PREVIEW.resolve())

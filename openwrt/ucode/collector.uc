@@ -5,12 +5,13 @@ import {
 	SAMPLE_SECONDS, attach_history, differences, history_windows, load_usage,
 	record, record_usage, save_json, timestamp, usage_response
 } from './history.uc';
+import { discover_ports } from './ports.uc';
 
-const PORTS = ['wan', 'lan1', 'lan2'];
 const MAX_EVENTS = 16;
 const CHECKPOINT_SECONDS = 15 * 60;
 const SECOND_MS = 1000;
 const SIGTERM = 15;
+const VIRTUAL_GIGABIT_MBPS = 1000;
 const DOWNSTREAM_BE3600_PRO = 'be3600-pro';
 const DHCP_LEASES_PATH = '/tmp/dhcp.leases';
 const root = ARGV[0];
@@ -34,19 +35,37 @@ function number_file(path) {
 	return int(text);
 }
 
-function port_state(name) {
-	let path = '/sys/class/net/' + name + '/';
+function optional_counter(path) {
+	let text = readfile(path);
+	if (text == null) { return 0; }
+	let clean = trim(text);
+	return match(clean, /^[0-9]+$/) ? int(clean) : 0;
+}
+
+function port_speed(path, connected) {
+	if (!connected) { return 0; }
+	let raw = trim(readfile(path + 'speed') ?? '');
+	if (match(raw, /^[1-9][0-9]*$/)) {
+		return int(raw);
+	}
+	// Paravirtualized x86 NICs (virtio/vmxnet3) report -1 when carrier is up.
+	return raw == '-1' ? VIRTUAL_GIGABIT_MBPS : 0;
+}
+
+function port_state(descriptor) {
+	let path = '/sys/class/net/' + descriptor.device + '/';
 	let state = readfile(path + 'operstate');
 	if (state == null) { die('Interface is unavailable\n'); }
 	let connected = trim(state) == 'up';
 	return {
-		name: uc(name),
-		speed: connected ? number_file(path + 'speed') : 0,
+		name: descriptor.name,
+		role: descriptor.role,
+		speed: port_speed(path, connected),
 		duplex: connected ? trim(readfile(path + 'duplex') ?? 'none') : 'none',
-		up: number_file(path + 'carrier_up_count'),
-		down: number_file(path + 'carrier_down_count'),
-		rxErrors: number_file(path + 'statistics/rx_errors'),
-		txErrors: number_file(path + 'statistics/tx_errors'),
+		up: optional_counter(path + 'carrier_up_count'),
+		down: optional_counter(path + 'carrier_down_count'),
+		rxErrors: optional_counter(path + 'statistics/rx_errors'),
+		txErrors: optional_counter(path + 'statistics/tx_errors'),
 		rx: number_file(path + 'statistics/rx_bytes'),
 		tx: number_file(path + 'statistics/tx_bytes'),
 		receive: null, transmit: null,
@@ -89,6 +108,10 @@ function observe() {
 	if (!board?.release?.version || !memory?.total || memory.available == null || elapsed <= 0) {
 		die('System status is unavailable\n');
 	}
+	let discovered = discover_ports(bus);
+	if (!length(discovered)) {
+		die('No physical network interfaces discovered\n');
+	}
 	let sample = {
 		captured: timestamp(wall), uptime: int(elapsed), version: board.release.version,
 		system: {
@@ -98,7 +121,7 @@ function observe() {
 		memoryTotal: memory.total, memoryAvailable: memory.available, cpu: null,
 		load: json(split(readfile('/proc/loadavg') ?? '0', ' ')[0]),
 		protocol: uc(wan?.proto || '未知'), wanUp: wan?.up == true,
-		ports: map(PORTS, port_state), events,
+		ports: map(discovered, port_state), events,
 	};
 	let downstream = detect_downstream(wall);
 	if (downstream) {
@@ -109,8 +132,13 @@ function observe() {
 
 function update_events(before, current) {
 	if (!before) { return; }
-	for (let index, port in current.sample.ports) {
-		let earlier = before.sample.ports[index];
+	let earlier_by_name = {};
+	for (let port in before.sample.ports) {
+		earlier_by_name[port.name] = port;
+	}
+	for (let port in current.sample.ports) {
+		let earlier = earlier_by_name[port.name];
+		if (!earlier) { continue; }
 		if (earlier.up != port.up || earlier.down != port.down || earlier.speed != port.speed) {
 			unshift(events, { elapsed: current.elapsed, port: port.name, connected: port.speed > 0 });
 		}

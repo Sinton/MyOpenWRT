@@ -4,6 +4,7 @@
 
 export interface PortTelemetry {
   name: 'WAN' | 'LAN1' | 'LAN2' | string
+  role?: 'wan' | 'lan'
   speed: number
   rx: number
   tx: number

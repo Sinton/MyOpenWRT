@@ -135,7 +135,7 @@ function telemetry(directory, route, bus, admin) {
 		parsed.proxy = proxy_status();
 		if (admin) {
 			parsed.lanTrial = lan_trial(directory,clock(true)[0]);
-			parsed.macs = wired_macs(bus);
+			parsed.macs = wired_macs(bus, parsed.ports);
 			for (let port in parsed.ports ?? []) { port.mac = parsed.macs.ports[port.name]; }
 		}
 		if (parsed.system && !parsed.system.rootfs) { parsed.system.rootfs = bus.call('system', 'board')?.rootfs_type; }

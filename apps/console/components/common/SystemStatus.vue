@@ -9,10 +9,12 @@ import { Page, inactive, Scenario } from '@/domain/dashboard.js'
 const { navigate, state, ports, frame } = useDashboard()
 const props = defineProps({ showResources:Boolean, showPorts:Boolean, sample:Object })
 const refreshSeconds = defineModel('refreshSeconds', { type:Number })
+const MAX_PORT_GRID_COLS = 4
 const portList = computed(() => {
   if (!props.sample) { return ports.value }
   return props.sample.ports.map(port => ({ name:port.name, speed:linkRate(port) }))
 })
+const portColumns = computed(() => Math.min(MAX_PORT_GRID_COLS, Math.max(1, portList.value.length)))
 const systemPage = computed(() => props.sample ? LivePage.SYSTEM : Page.SYSTEM)
 const destination = computed(() => props.sample ? LivePage.PORTS : Page.DIAG)
 const cpuValues = [18, 17, 21, 19, 20, 14, 16, 16]
@@ -63,7 +65,7 @@ const resources = computed(() => {
   <template #actions>
     <Button v-if="state.page !== Page.DIAG" variant="link" @click="navigate(destination)">网络诊断<Icon name="ChevronRight" :size="14"/></Button>
   </template>
-  <div class="port-grid">
+  <div class="port-grid" :style="{ '--port-cols': portColumns }" :data-cols="portColumns">
     <div v-for="port in portList" :key="port.name" :class="{ disconnected: port.speed === inactive, slow: !sample && port.name===ports[0].name && state.scenario===Scenario.SLOW }">
       <span class="inline"><Icon name="EthernetPort" :size="24"/>{{port.name}}</span>
       <small>{{port.speed}}</small>
@@ -72,12 +74,19 @@ const resources = computed(() => {
 </Card>
 </template>
 <style scoped>
-.resource-grid,.port-grid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:var(--space-5)}
-.resource-grid {gap:10%}
+.resource-grid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:var(--space-5);gap:10%}
 .resource-grid > div {min-width:0}
-.port-grid {text-align:center;margin-block:auto}
-.port-grid > div {padding:var(--space-1) 0}
+.port-grid {
+  display:grid;
+  grid-template-columns:repeat(var(--port-cols,3),minmax(0,1fr));
+  row-gap:var(--space-3);
+  margin-top:var(--space-5);
+  text-align:center;
+  margin-block:auto;
+}
+.port-grid > div {padding:var(--space-1) 0;min-width:0}
 .port-grid > div + div {border-left:1px solid var(--line)}
+.port-grid[data-cols="4"] > div:nth-child(4n+1) {border-left:none}
 .port-grid .inline {justify-content:center;gap:6px;font-size:var(--text-label);font-weight:600}
 .port-grid :deep(svg) {color:var(--positive)}
 .port-grid small {display:block;margin-top:9px;font-size:var(--text-label)}

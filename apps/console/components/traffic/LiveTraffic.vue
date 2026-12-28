@@ -1,7 +1,7 @@
 <script setup>
 import { Card, Select, Icon } from '@myopenwrt/ui'
 import { computed } from 'vue'
-import { portOptions, timeOptions } from '@/domain/traffic/filters.js'
+import { portOptionsFor, timeOptions } from '@/domain/traffic/filters.js'
 import { trafficChart, trafficWindow } from '@/domain/monitor/telemetry.js'
 import { useDashboard } from '@/stores/dashboard.js'
 import './traffic-chart.css'
@@ -10,6 +10,7 @@ const { state } = useDashboard()
 
 const props = defineProps({ sample: { type: Object, required: true }, stamp: String })
 const selected = defineModel({ type: String, required: true })
+const availablePorts = computed(() => portOptionsFor(props.sample?.ports))
 const port = computed(() => props.sample.ports.find(item => item.name === selected.value))
 const seconds = defineModel('seconds', {type:Number,required:true})
 const chart = computed(() => trafficChart(trafficWindow(props.sample,seconds.value),selected.value,seconds.value,state.rateUnit))
@@ -22,7 +23,7 @@ const directions = [
 <Card class="traffic" title="网口流量">
   <template #actions>
     <div class="inline filters">
-      <Select label="监控网口" v-model="selected" :options="portOptions"/>
+      <Select label="监控网口" v-model="selected" :options="availablePorts"/>
       <Select label="流量时间范围" v-model="seconds" :options="timeOptions"/>
     </div>
   </template>
@@ -39,8 +40,8 @@ const directions = [
         :class="direction.color" stroke="var(--series)" stroke-linecap="round" stroke-linejoin="round"
         stroke-width="2.3" vector-effect="non-scaling-stroke" fill="none"/>
     </svg>
-    <span v-if="!chart.hasData" class="waiting">{{port.speed ? '等待下一次采样' : selected + ' 未连接'}}</span>
-    <span v-else-if="!port.speed" class="link-note">{{selected}} 未连接</span>
+    <span v-if="!chart.hasData" class="waiting">{{port?.speed ? '等待下一次采样' : selected + ' 未连接'}}</span>
+    <span v-else-if="!port?.speed" class="link-note">{{selected}} 未连接</span>
     <div class="axis"><span>{{chart.start}}</span><span>{{chart.end}}</span></div>
   </div>
   <template v-if="stamp" #footer><small>{{stamp}}</small></template>

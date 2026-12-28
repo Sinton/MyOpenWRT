@@ -25,7 +25,7 @@ export function trafficWindow(sample, seconds) {
 
 export function trafficChart(history, name, seconds, preference = RateUnit.BITS) {
   const last = history.length - 1
-  const series = history.map(point => point.ports[name])
+  const series = history.map(point => point.ports?.[name] ?? [null, null])
   const maximum = Math.max(0, ...series.flat().filter(value => value !== null))
   const { scale, unit } = chartScale(maximum, preference)
   const step = Math.max(1, Math.ceil(maximum / (scale * GRID_STEPS)))

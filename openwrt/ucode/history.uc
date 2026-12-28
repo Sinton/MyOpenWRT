@@ -91,10 +91,14 @@ export function differences(previous, current) {
 		return null;
 	}
 	current.sample.cpu = int(1000 * (ticks - idle) / ticks + 0.5) / 10.0;
+	let earlier_by_name = {};
+	for (let p in previous.sample.ports) {
+		earlier_by_name[p.name] = p;
+	}
 	let deltas = {};
-	for (let index, port in current.sample.ports) {
-		let earlier = previous.sample.ports[index];
-		if (!port.speed || earlier.speed != port.speed || earlier.up != port.up || earlier.down != port.down) {
+	for (let port in current.sample.ports) {
+		let earlier = earlier_by_name[port.name];
+		if (!earlier || !port.speed || earlier.speed != port.speed || earlier.up != port.up || earlier.down != port.down) {
 			continue;
 		}
 		let receive = port.rx - earlier.rx;

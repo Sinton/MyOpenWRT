@@ -86,7 +86,7 @@ export function summarizeLatencies(samplesMs) {
 
 export function extractWanMbps(sample) {
   const ports = Array.isArray(sample?.ports) ? sample.ports : []
-  const wan = ports.find(port => port.name === 'WAN')
+  const wan = ports.find(port => port.role === 'wan') ?? ports.find(port => port.name === 'WAN')
   const rxBps = Number.isFinite(wan?.receive) && wan.receive >= 0 ? wan.receive : null
   const txBps = Number.isFinite(wan?.transmit) && wan.transmit >= 0 ? wan.transmit : null
   return {

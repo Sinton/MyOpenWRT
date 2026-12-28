@@ -70,7 +70,7 @@ python3 build.py update
 - `tests/ui/ui.test.js`：校验 `@myopenwrt/ui` 组件导出完整性、零业务依赖红线以及 `design.tokens.json` 编译规则（拦截重复、缺失或循环引用的 CSS 变量）。
 - `tests/frontend/architecture.test.js`：前端静态架构守卫单测，强制拦截业务组件反向引用 `views/`、业务组件直调 `fetch()`、全局样式选择器泄漏等违规写法。
 - `tests/frontend/state.test.js`：管理中台纯函数领域逻辑单测（路由解析、网络配置校验、Clash 订阅转 `sing-box` 编译、日志 ANSI 解析与中文诊断摘要、带宽与延迟换算等）。
-- `tests/frontend/console-preview.test.js` & `console-firmware.test.js`：基于 Playwright 对打包后的单文件生产产物执行真实浏览器端到端回归测试（覆盖深浅色主题变量计算值、多分辨率无横向溢出、键盘无障碍交互、代理控制与流式测速等）。
+- `tests/frontend/console-preview.test.js` & `tests/frontend/e2e/*.test.js`：基于 Playwright 对打包后的单文件生产产物按业务域（`ui-docs`、`proxy`、`network-admin`、`wan-monitor`、`logs`、`speedtest`）多进程并发执行真实浏览器端到端回归测试。
 - `tests/openwrt/`：路由器 `ucode` 模块（配置校验、日流量跨午夜拆分、WAN 参数处理等）的单元测试。
 - `tests/build/`：固件输入归档、16 MiB Flash 分区边界计算、SquashFS 镜像提取核验、实机同步原子回滚及 `sing-box-slim` 测速控制器的 Go/Python 测试。
 
@@ -86,7 +86,7 @@ python3 build.py update
 ### 2. 在管理中台（`apps/console/`）新增业务模块
 1. **领域先行**：在 `apps/console/domain/` 编写无副作用的纯函数校验、状态推导与格式化逻辑，并在 `tests/frontend/state.test.js` 补充单测；
 2. **通信与契约**：在 `apps/console/types/contracts.d.ts` 声明接口数据结构，在 `apps/console/api/` 封装 HTTP 调用（组件层禁止直接调用 `fetch`）；
-3. **状态与视图**：在 `stores/` 或 `composables/` 编排异步状态、防重提交与错误反馈，在 `components/<模块>/` 组合 `@myopenwrt/ui` 原子组件，并在 `tests/frontend/console-firmware.test.js` 补充端到端用例。
+3. **状态与视图**：在 `stores/` 或 `composables/` 编排异步状态、防重提交与错误反馈，在 `components/<模块>/` 组合 `@myopenwrt/ui` 原子组件，并在 `tests/frontend/e2e/` 对应套件补充端到端用例。
 
 ### 3. 新增或调整路由器 CGI 接口
 1. 在 `openwrt/ucode/` 对应模块（`gateway.uc`、`admin.uc`、`wan.uc`、`proxy.uc`、`collector.uc`）实现接口逻辑；若涉及新的 `ubus` / `uci` 权限，同步声明于 `openwrt/rootfs/usr/share/rpcd/acl.d/myopenwrt.json`；

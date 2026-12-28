@@ -1,4 +1,3 @@
-import { portNames } from '../domain/dashboard.js'
 import { cgiFetch, DEVICE_CGI_ROOT, FirmwareSessionExpired, FORBIDDEN, UNAUTHORIZED, UNAVAILABLE } from './client.js'
 import { firmwareRequest } from './firmware.js'
 
@@ -12,6 +11,23 @@ function assertSessionActive(response) {
   if (firmware && (response.status === UNAUTHORIZED || response.status === FORBIDDEN)) {
     throw new FirmwareSessionExpired()
   }
+}
+
+export function isValidPortList(ports) {
+  if (!Array.isArray(ports) || !ports.length) {
+    return false
+  }
+  const seen = new Set()
+  for (const port of ports) {
+    if (!port || typeof port.name !== 'string' || !port.name.trim() || seen.has(port.name)) {
+      return false
+    }
+    if (!Number.isFinite(port.speed) || port.speed < 0 || !Number.isFinite(port.rx) || !Number.isFinite(port.tx)) {
+      return false
+    }
+    seen.add(port.name)
+  }
+  return true
 }
 
 /**
@@ -34,7 +50,7 @@ export async function readStatus(signal) {
     throw new Error('路由器状态接口返回异常，请稍后重试。')
   }
   const sample = await response.json()
-  if (!portNames.every((name, index) => sample.ports?.[index]?.name === name) ||
+  if (!isValidPortList(sample.ports) ||
       !sample.history?.length || !Array.isArray(sample.events) || !Number.isFinite(Date.parse(sample.captured))) {
     throw new Error('采集结果不完整。')
   }

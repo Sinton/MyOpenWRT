@@ -94,7 +94,9 @@ def archive(source, html, history_test):
     members = {
         "collector.uc": (source / "collector.uc", 0o600),
         "history.uc": (source / "history.uc", 0o600),
+        "ports.uc": (source / "ports.uc", 0o600),
         "usr/lib/myopenwrt/history.uc": (source / "history.uc", 0o600),
+        "usr/lib/myopenwrt/ports.uc": (source / "ports.uc", 0o600),
         "usr/lib/myopenwrt/operations.uc": (source / "operations.uc", 0o600),
         "usr/lib/myopenwrt/configuration.uc": (source / "configuration.uc", 0o600),
         "usr/lib/myopenwrt/admin.uc": (source / "admin.uc", 0o600),
@@ -136,7 +138,7 @@ def wait_status(client, origin, after=None):
         try:
             snapshot = json.loads(request(client, origin, "/cgi-bin/telemetry/status", HEADERS))
             if (snapshot["captured"] != after and snapshot["history"]
-                    and len(snapshot["ports"]) == 3 and snapshot["system"]["kernel"]):
+                    and len(snapshot["ports"]) >= 1 and snapshot["system"]["kernel"]):
                 return snapshot
         except HTTPError as error:
             details = f"HTTP {error.code}"

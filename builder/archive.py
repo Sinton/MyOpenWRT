@@ -78,6 +78,7 @@ def overlay_files(root, html):
         acl: (rootfs / acl, 0o644),
         "usr/lib/myopenwrt/collector.uc": (ucode / "collector.uc", 0o644),
         "usr/lib/myopenwrt/history.uc": (ucode / "history.uc", 0o644),
+        "usr/lib/myopenwrt/ports.uc": (ucode / "ports.uc", 0o644),
         "usr/lib/myopenwrt/operations.uc": (ucode / "operations.uc", 0o644),
         "usr/lib/myopenwrt/configuration.uc": (ucode / "configuration.uc", 0o644),
         "usr/lib/myopenwrt/admin.uc": (ucode / "admin.uc", 0o644),

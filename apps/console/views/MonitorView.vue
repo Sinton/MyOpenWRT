@@ -87,7 +87,7 @@ function showTraffic(port) {
   />
 </template>
 <template v-if="page===traffic">
-  <TrafficUsage v-model:port="selected" :show-port-picker="!sample">
+  <TrafficUsage v-model:port="selected" :ports="sample?.ports" :show-port-picker="!sample">
     <div v-if="sample" class="stack expanded">
       <LiveTraffic v-model="selected" v-model:seconds="seconds" :sample="sample" :stamp="stamp"/>
     </div>

@@ -16,8 +16,10 @@ export function previewNetwork(ports, uptime, protocol, online) {
 }
 
 export function liveNetwork(sample, address) {
-  const [wan,...local] = sample.ports
-  const lan = local.find(port => port.speed) || local[0]
+  const ports = Array.isArray(sample?.ports) ? sample.ports : []
+  const wan = ports.find(port => port.role === 'wan') ?? ports.find(port => port.name === 'WAN') ?? ports[0]
+  const local = ports.filter(port => port !== wan)
+  const lan = local.find(port => port.speed > 0) ?? local[0] ?? wan
   const isMesh = sample.downstream === Downstream.BE3600_PRO
   const peer = isMesh
     ? { kind:Peer.MESH, name:device.downstream, detail:lan.speed ? 'Mesh 主路由' : inactive }

@@ -1,6 +1,6 @@
 <script setup>
 import { computed } from 'vue'
-import { Alert, Button, Card, Dropdown, Icon, Popover, Progress, Segmented, SettingRow, Statistic, StatusDot, Switch } from '@myopenwrt/ui'
+import { Alert, Button, Card, Select, Icon, Popover, Progress, Segmented, SettingRow, Statistic, StatusDot, Switch } from '@myopenwrt/ui'
 import { useSpeedTest } from '@/composables/useSpeedTest.js'
 import { useDashboard } from '@/stores/dashboard.js'
 import { displayRate, rateOptions } from '@/domain/monitor/rates.js'
@@ -38,10 +38,10 @@ const source = computed(() => endpoint.value?.name ?? '自动选择')
           <template #trigger><Icon name="SlidersHorizontal"/></template>
           <div class="speed-settings">
             <SettingRow v-if="!proxy" label="测速服务器">
-              <Dropdown label="测速服务器" v-model="target" :options="speedTargetOptions" control-size="small" :disabled="running"/>
+              <Select label="测速服务器" v-model="target" :options="speedTargetOptions" control-size="small" :disabled="running"/>
             </SettingRow>
             <SettingRow v-else label="流量上限">
-              <Dropdown label="流量上限" v-model="limit" :options="budgets" control-size="small" :disabled="running"/>
+              <Select label="流量上限" v-model="limit" :options="budgets" control-size="small" :disabled="running"/>
             </SettingRow>
             <SettingRow label="上传测试">
               <Switch label="上传测试" :checked="upload && (proxy || target!==SpeedTarget.DOMESTIC)"

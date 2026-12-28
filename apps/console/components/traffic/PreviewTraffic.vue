@@ -1,5 +1,5 @@
 <script setup>
-import { Card, Dropdown, Icon } from '@myopenwrt/ui'
+import { Card, Select, Icon } from '@myopenwrt/ui'
 import { computed, ref } from 'vue'
 import { useDashboard } from '@/stores/dashboard.js'
 import { ranges, Timing, samples, clock } from '@/domain/dashboard.js'
@@ -40,7 +40,7 @@ function inspect(event) {
 <template>
 <Card class="traffic" title="实时流量">
   <template #actions>
-    <Dropdown v-model="state.range" label="流量时间范围" :options="previewTimeOptions" @update:model-value="focus = null"/>
+    <Select v-model="state.range" label="流量时间范围" :options="previewTimeOptions" @update:model-value="focus = null"/>
   </template>
   <div class="rates">
     <div v-for="track in tracks" :key="track.id" :class="track.id">

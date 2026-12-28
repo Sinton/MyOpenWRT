@@ -1,6 +1,6 @@
 <script setup>
 import { computed, ref } from 'vue'
-import { Alert, Button, Card, Dropdown, Feedback, Skeleton, Statistic, Table } from '@myopenwrt/ui'
+import { Alert, Button, Card, Select, Feedback, Skeleton, Statistic, Table } from '@myopenwrt/ui'
 import { formatBytes } from '@/domain/format/bytes.js'
 import { portOptions } from '@/domain/traffic/filters.js'
 import { useTrafficUsage } from '@/composables/useTrafficUsage.js'
@@ -39,7 +39,7 @@ const history = computed(() => {
 <template>
   <Card class="recorded-traffic" title="流量统计">
     <template #actions>
-      <Dropdown v-if="showPortPicker" label="统计网口" :options="portOptions" v-model="port"/>
+      <Select v-if="showPortPicker" label="统计网口" :options="portOptions" v-model="port"/>
       <small v-else>{{port}}</small>
     </template>
     <div class="totals">
@@ -49,7 +49,7 @@ const history = computed(() => {
   <slot/>
   <Card class="recorded-traffic" title="历史用量">
     <template #actions>
-      <Dropdown label="历史用量日期范围" :options="historyOptions" v-model="range"/>
+      <Select label="历史用量日期范围" :options="historyOptions" v-model="range"/>
     </template>
     <Alert v-if="error" type="error" class="note">
       {{error}}<template #action><Button variant="link" :disabled="loading" @click="refresh">重试</Button></template>

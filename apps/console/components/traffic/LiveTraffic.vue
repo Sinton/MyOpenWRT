@@ -1,5 +1,5 @@
 <script setup>
-import { Card, Dropdown, Icon } from '@myopenwrt/ui'
+import { Card, Select, Icon } from '@myopenwrt/ui'
 import { computed } from 'vue'
 import { portOptions, timeOptions } from '@/domain/traffic/filters.js'
 import { trafficChart, trafficWindow } from '@/domain/monitor/telemetry.js'
@@ -22,8 +22,8 @@ const directions = [
 <Card class="traffic" title="网口流量">
   <template #actions>
     <div class="inline filters">
-      <Dropdown label="监控网口" v-model="selected" :options="portOptions"/>
-      <Dropdown label="流量时间范围" v-model="seconds" :options="timeOptions"/>
+      <Select label="监控网口" v-model="selected" :options="portOptions"/>
+      <Select label="流量时间范围" v-model="seconds" :options="timeOptions"/>
     </div>
   </template>
   <div class="rates">

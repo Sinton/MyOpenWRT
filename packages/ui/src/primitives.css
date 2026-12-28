@@ -16,9 +16,6 @@
 :where(.shell) button.icon[data-control-size] {width:var(--item-height)}
 :where(.shell) .card,:where(.shell) dialog {border-radius:var(--radius-card);background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow)}
 :where(.shell) .card {padding:var(--pad);min-width:0}
-:where(.shell) .picker {position:relative}
-:where(.shell) .picker svg {position:absolute;right:9px;color:var(--muted);pointer-events:none}
-:where(.shell) .picker select {appearance:none;padding:5px 30px 5px 11px;font-size:var(--text-caption);background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-sm);color:var(--secondary);font-weight:500}
 :where(.shell) .toggle {width:var(--switch-width);height:var(--switch-height);border-radius:20px;padding:var(--switch-inset);background:var(--inactive)}
 :where(.shell) .toggle span {display:block;width:var(--switch-thumb);height:var(--switch-thumb);border-radius:50%;background:var(--white);box-shadow:var(--shadow);transition:transform var(--motion-switch)}
 :where(.shell) .toggle[aria-checked=true] {background:var(--accent)}

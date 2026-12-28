@@ -1,11 +1,12 @@
 <script setup>
-import { Icon } from './Icon.js'
-const selection = defineModel({ type:[String,Number], required:true })
-defineProps({ label:{type:String,required:true}, disabled:Boolean })
+import SelectControl from './internal/SelectControl.vue'
+import { readSelectOptions, selectProps } from './selectOptions.js'
+
+const props = defineProps(selectProps)
+const selected = defineModel({type:[String,Number],required:true})
 </script>
 <template>
-  <label class="picker">
-    <select v-model="selection" :aria-label="label" :disabled="disabled"><slot/></select>
-    <Icon name="ChevronDown" :size="15"/>
-  </label>
+  <SelectControl v-model="selected" v-bind="props" :options="options ?? readSelectOptions($slots.default?.())">
+    <template v-if="$slots.option" #option="scope"><slot name="option" v-bind="scope"/></template>
+  </SelectControl>
 </template>

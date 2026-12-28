@@ -25,7 +25,6 @@ header {gap:14px;height:88px}
 @keyframes appear {from {opacity:.35;transform:translateY(4px)}}
 .split,.equal {display:grid;gap:var(--gap);grid-template-columns:minmax(0,1.8fr) minmax(330px,1fr)}
 .equal {grid-template-columns:repeat(2,minmax(0,1fr))}
-select:hover {border-color:var(--accent)}
 .running {color:var(--positive)}
 .disconnected {color:var(--muted)}
 .disconnected svg {color:var(--inactive)}

@@ -1,6 +1,6 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
-import { Button, Dialog, Dropdown, Icon, Feedback, Pagination, Search } from '@myopenwrt/ui'
+import { Button, Dialog, Select, Icon, Feedback, Pagination, Search } from '@myopenwrt/ui'
 import { useDashboard } from '@/stores/dashboard.js'
 import { Limits } from '@/domain/proxy/profiles.js'
 import NodeOption from '../proxy/NodeOption.vue'
@@ -38,7 +38,7 @@ watch([open, query, () => props.profile], () => { page.value = 1 })
 </script>
 <template>
   <div v-if="state.profiles.length" class="speed-picker">
-    <Dropdown v-model="selected" label="测速订阅" :options="profileOptions"
+    <Select v-model="selected" label="测速订阅" :options="profileOptions"
       control-size="middle" block :disabled="disabled"/>
     <Button class="pick-node" label="选择测速节点" :disabled="disabled || !profile?.nodes.length" @click="open=true">
       <span>{{node?.name ?? '选择节点'}}</span>

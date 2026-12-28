@@ -1,6 +1,6 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
-import { Button, Card, Dropdown, Feedback, Link, Pagination, Search, Segmented, Skeleton, Switch } from '@myopenwrt/ui'
+import { Button, Card, Select, Feedback, Link, Pagination, Search, Segmented, Skeleton, Switch } from '@myopenwrt/ui'
 import { AUTO_REFRESH_SECONDS } from '@/composables/useSystemLogs.js'
 import { useDashboard } from '@/stores/dashboard.js'
 import { clockTime } from '@/domain/monitor/telemetry.js'
@@ -118,8 +118,8 @@ async function copyFiltered() {
     <template v-if="tab!==LogTab.EVENTS">
       <div class="toolbar">
         <Search class="log-search" control-size="middle" v-model="query" :label="inbox ? '搜索事件' : '搜索日志'" :placeholder="inbox ? '搜索事件、网口或服务' : '搜索进程、网口或日志'"/>
-        <Dropdown control-size="middle" v-if="!kernel" label="日志分类" :options="options" v-model="category"/>
-        <Dropdown control-size="middle" label="日志级别" :options="logLevelOptions" v-model="level"/>
+        <Select control-size="middle" v-if="!kernel" label="日志分类" :options="options" v-model="category"/>
+        <Select control-size="middle" label="日志级别" :options="logLevelOptions" v-model="level"/>
         <small v-if="!center.error && tabReady" class="summary">{{summary}}</small>
       </div>
       <Feedback v-if="center.error" state="error">{{center.error}}

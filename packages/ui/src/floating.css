@@ -1,0 +1,21 @@
+.floating-root {position:relative;flex-shrink:0;font-size:var(--text-caption);color:var(--secondary)}
+.floating-panel {
+  position:absolute;
+  top:100%;
+  left:var(--menu-x,0);
+  z-index:3;
+  margin-block:var(--space-1);
+  min-width:max(var(--trigger-width),var(--dropdown-width));
+  width:max-content;
+  max-width:100vw;
+  max-height:32vh;
+  overflow:auto;
+  overscroll-behavior:contain;
+  padding:var(--space-1);
+  background:var(--surface);
+  border:1px solid var(--line);
+  border-radius:var(--radius-md);
+  box-shadow:var(--dropdown-shadow)
+}
+.floating-panel[data-fixed] {position:fixed;top:var(--menu-y)}
+.floating-panel[data-above] {top:auto;bottom:var(--menu-y,100%)}

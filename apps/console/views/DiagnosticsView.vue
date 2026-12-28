@@ -6,6 +6,7 @@ import { useDashboard } from '@/stores/dashboard.js'
 import SystemStatus from '@/components/common/SystemStatus.vue'
 
 const { state, open, run, ports, switchScenario } = useDashboard()
+const scenarios = Object.values(Scenario).map(value => ({ value, label:value }))
 const recentPorts = computed(() => state.events.filter(event => event.port))
 </script>
 <template>
@@ -17,9 +18,8 @@ const recentPorts = computed(() => state.events.filter(event => event.port))
       </Button>
     </template>
     <SettingRow>模拟场景
-      <Select label="模拟场景" :disabled="!!state.busy" :model-value="state.scenario" @update:model-value="switchScenario">
-        <option v-for="option in Scenario" :key="option" :value="option">{{option}}</option>
-      </Select>
+      <Select label="模拟场景" :options="scenarios" :disabled="!!state.busy"
+        :model-value="state.scenario" @update:model-value="switchScenario"/>
     </SettingRow>
     <Skeleton v-if="state.busy===Task.SCAN" variant="card" :rows="4">正在检查网络连接…</Skeleton>
     <Feedback block v-else-if="!state.checks.length" icon="Activity">尚未检测</Feedback>

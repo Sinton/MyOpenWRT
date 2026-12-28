@@ -13,7 +13,7 @@
 :where(.shell) h1 {font-size:var(--text-display);letter-spacing:-.7px}
 :where(.shell) h2 {font-size:var(--text-title);letter-spacing:-.2px}
 .shell {color:var(--ink);background:var(--page)}
-:where(.shell) .inline,:where(.shell) .link,:where(.shell) .icon,:where(.shell) .primary,:where(.shell) .secondary,:where(.shell) .row,:where(.shell) .picker {display:flex;align-items:center}
+:where(.shell) .inline,:where(.shell) .link,:where(.shell) .icon,:where(.shell) .primary,:where(.shell) .secondary,:where(.shell) .row {display:flex;align-items:center}
 :where(.shell) .row {justify-content:space-between;gap:var(--space-2)}
 :where(.shell) .inline {gap:var(--space-2)}
 :where(.shell) .link {color:var(--accent);font-size:var(--text-label);font-weight:var(--weight-medium);gap:var(--space-1)}

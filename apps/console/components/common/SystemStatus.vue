@@ -1,5 +1,5 @@
 <script setup>
-import { Button, Card, Dropdown, Icon, Progress, Statistic, Tooltip } from '@myopenwrt/ui'
+import { Button, Card, Select, Icon, Progress, Statistic, Tooltip } from '@myopenwrt/ui'
 import { computed } from 'vue'
 import { useDashboard } from '@/stores/dashboard.js'
 import { clockTime, memorySize, linkRate } from '@/domain/monitor/telemetry.js'
@@ -55,7 +55,7 @@ const resources = computed(() => {
     <small>更新于 {{clockTime(sample.captured)}}</small>
     <div v-if="refreshSeconds" class="inline">
       <small>刷新周期</small>
-      <Dropdown v-model="refreshSeconds" label="系统资源刷新周期" :options="resourceRefreshOptions"/>
+      <Select v-model="refreshSeconds" label="系统资源刷新周期" :options="resourceRefreshOptions"/>
     </div>
   </div>
 </Card>

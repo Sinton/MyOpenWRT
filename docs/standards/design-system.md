@@ -69,8 +69,10 @@
 | Popover | label 提供标题和触发按钮名称，v-model 控制开关。trigger 插槽放触发图标，actions 插槽放标题操作，默认插槽接收 close。桌面锚定按钮，宽度不超过 560 px 时切换为底部模态面板。Esc 关闭后焦点返回触发按钮 |
 | Switch | label、checked、disabled，触发 toggle |
 | Segmented | label、options 和 v-model，选项提供稳定 value 和 label |
-| Dropdown | 主题化单选下拉。label、v-model、options、placeholder、disabled。选项提供唯一 value、label 和可选 disabled。网口、时间范围、测速服务器、流量上限与测速订阅统一使用此组件 |
-| Select | 需要系统原生选择器时使用。label、v-model 和原生 option 插槽 |
+| Select | 单选值控件。使用 label、v-model、options、placeholder、disabled、loading、searchable、block。网口、时间、日志、模拟场景和测速参数均使用此组件 |
+| SelectOption、SelectOptGroup | 声明式选项与单层分组。选项 value 在整个选择器内唯一，分组 label 唯一。disabled 可禁用单项或整组 |
+| Dropdown | 操作菜单触发器。label 提供可访问名称，trigger 插槽自定义按钮内容，items 或默认插槽提供菜单项，command 事件返回操作标识 |
+| Menu、MenuItem | 菜单与操作项。每项使用唯一 command、label、可选 icon、disabled、danger。声明式 MenuItem 使用默认插槽提供文案 |
 | Search | label、placeholder、disabled 和 v-model，复用 Input 的前缀插槽和焦点样式 |
 | Progress | label 和 0 至 100 的 value，缺失时保留未定状态。show-value 显示数值，compact 减小高度，tone 可选 accent、teal、violet、positive、warning 和 danger |
 | Modal | title 为标题，v-model:open 控制可见性。busy 阻止交互关闭，mask-closable 控制点击背景关闭。默认插槽和 footer 提供 close 方法。Dialog 为兼容名称，未绑定 open 时由标题控制显示，dismiss 请求父组件关闭 |
@@ -78,7 +80,7 @@
 | ActionBar | 默认插槽放操作按钮，自动右对齐并在窄屏换行。Modal 的 footer 内置同一组件 |
 | Toast | 默认插槽放提示内容。普通提示使用 status，传入 alert 时使用告警语义。可见时长由调用方控制 |
 
-Button、单行 Input、Search、Dropdown 和 Segmented 使用 `control-size` 选择尺寸。small、middle、large 分别对应 `--control-small`、`--control-middle`、`--control-large`，高度为 28、35、44 px。省略时沿用各控件的原始尺寸。Button 的 `size` 仍表示图标大小。Segmented 的 inline 用于工具栏内取消上下留白。
+Button、单行 Input、Search、Select、Dropdown 和 Segmented 使用 `control-size` 选择尺寸。small、middle、large 分别对应 `--control-small`、`--control-middle`、`--control-large`，高度为 28、35、44 px。省略时沿用各控件的原始尺寸。Button 的 `size` 仍表示图标大小。Segmented 的 inline 用于工具栏内取消上下留白。
 
 业务页面通过属性与插槽组合 UI 组件，页面样式只安排外层布局。节点名称、协议、延迟和测速状态由代理模块的 NodeOption 组合展示。日志摘要与详情由监控模块提供，Collapse 管理互斥展开和焦点，CollapseItem 复用 Disclosure 的按钮与内容区域。单独的表单分区直接使用 Disclosure，校验失败时由业务组件展开并聚焦首个错误字段。加载、无内容、读取失败使用 Feedback，持续性的局部消息使用 Alert，短时提示使用 Toast。
 
@@ -86,7 +88,11 @@ Modal 使用原生 dialog 的模态行为和 ::backdrop，浏览器负责限制�
 
 表格行距、信息行高度、遮罩层级和提示层级分别使用 `--table-padding`、`--row-height`、`--layer-mask` 和 `--layer-toast`。进度条颜色由业务数据对应的 tone 明确指定，组件顺序变化不影响颜色。
 
-Dropdown 保留字符串或数字值的类型。使用 `block` 让触发器和菜单占满所在列，长名称在按钮中省略，在菜单中完整换行。弹窗内的菜单按视口定位，随滚动和窗口尺寸变化更新位置。展开后用方向键、Home、End 移动，Enter 或空格确认，Esc 或点击外部取消。高度、菜单最小宽度及阴影使用 `--dropdown-height`、`--dropdown-width`、`--dropdown-shadow`。
+Select 保留字符串或数字值的类型。使用 `block` 让触发器和菜单占满所在列，长名称在按钮中省略，在菜单中完整换行。弹窗内的菜单按视口定位，随滚动和窗口尺寸变化更新位置。展开后用方向键、Home、End 移动，Enter 或空格确认，Esc 或点击外部取消。高度、菜单最小宽度及阴影使用 `--dropdown-height`、`--dropdown-width`、`--dropdown-shadow`。
+
+优先传入 `options` 数组，每项包含 `{ value, label, disabled? }`，分组使用 `{ label, options, disabled? }`。使用 `#option="{ option, selected }"` 自定义内容。也可在默认插槽中声明 `SelectOption` 或 `SelectOptGroup`，复杂内容需指定纯文本 label，用于回显和搜索。两种来源择一，传入 options 时优先使用数组。搜索时 Home、End 用于编辑输入，方向键切换匹配项。加载、无选项、无匹配分别展示，数据请求错误由调用方单独反馈。
+
+Dropdown 只派发操作。Enter、空格或方向键展开，方向键、Home、End 在可用项间移动，执行或 Esc 后焦点返回按钮。业务层保留权限校验、确认和提交中状态。复杂节点选择继续使用带搜索和分页的弹窗。
 
 ## 拓扑与数据真实性
 

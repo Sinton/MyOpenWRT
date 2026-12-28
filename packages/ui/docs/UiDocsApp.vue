@@ -1,6 +1,6 @@
 <script setup>
 import { Alert, Badge, Button, Card, CopyText, Collapse, CollapseItem, Disclosure, Dropdown, FormItem, Link, SelectableItem, Skeleton, StatusDot, Tooltip, Feedback, FilterChip, Icon, Input, Mask, Modal,
-  Pagination, Popover, Progress, Search, Segmented, Select, SettingRow, Statistic, Switch, Table, Tabs, Tag, Toast } from '@myopenwrt/ui'
+  Pagination, Popover, Progress, Search, Segmented, Select, SelectOption, SelectOptGroup, MenuItem, SettingRow, Statistic, Switch, Table, Tabs, Tag, Toast } from '@myopenwrt/ui'
 import tokens from '@myopenwrt/ui/tokens'
 import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import { device, Protocol, Scenario, portStatus, portNames } from '@/domain/dashboard.js'
@@ -70,6 +70,16 @@ const peers = [{label:device.downstream,value:Peer.MESH},{label:'有线局域网
 const fonts = tokens.catalog.textStyles
 const levels = Object.keys(fonts)
 const selected = ref(levels[0])
+const region = ref('east')
+const command = ref('')
+const actions = [
+  {command:'preview', label:'预览', icon:'FileText'},
+  {command:'edit', label:'编辑', icon:'Pencil', disabled:true},
+  {command:'remove', label:'移除', icon:'Trash2', danger:true}
+]
+function previewCommand(key) {
+  command.value = actions.find(action => action.command === key)?.label ?? ''
+}
 const network = computed(() => {
   const rates = portStatus(online.value ? Scenario.OK : Scenario.DOWN)
   const ports = portNames.map((name,i) => ({ name, speed:rates[i] }))
@@ -107,6 +117,8 @@ function reset() {
   peer.value = Peer.MESH
   query.value = ''
   selected.value = levels[0]
+  region.value = 'east'
+  command.value = ''
 }
 </script>
 <template>
@@ -199,11 +211,49 @@ function reset() {
             <Feedback>暂无消息</Feedback>
           </Popover>
         </div>
-        <SettingRow label="下拉选择"><Dropdown label="时间范围示例" v-model="interval" :options="timeOptions"/></SettingRow>
-        <Dropdown block control-size="middle" label="等宽时间范围示例" v-model="interval" :options="timeOptions"/>
+        <SettingRow label="下拉选择"><Select label="时间范围示例" v-model="interval" :options="timeOptions"/></SettingRow>
+
         <SettingRow label="按钮">
           <div class="inline"><Button disabled>已禁用</Button><Button variant="link" @click="reset">重置</Button></div>
         </SettingRow>
+      </Card>
+    </div>
+    <div class="equal">
+      <Card title="选择器">
+        <template #actions><small>Select · SelectOption · SelectOptGroup</small></template>
+        <div class="stack fields">
+          <Select block control-size="middle" label="等宽时间范围示例" v-model="interval" :options="timeOptions">
+            <template #option="{option}"><span class="inline"><Icon name="Clock3" :size="14"/>{{option.label}}</span></template>
+          </Select>
+          <Select block searchable control-size="middle" label="搜索区域" v-model="region">
+            <SelectOptGroup label="常用区域">
+              <SelectOption value="east">华东</SelectOption>
+              <SelectOption value="south" disabled>华南</SelectOption>
+            </SelectOptGroup>
+            <SelectOptGroup label="其他区域">
+              <SelectOption value="north" label="华北"><strong>华北</strong></SelectOption>
+              <SelectOption value="west">西部</SelectOption>
+            </SelectOptGroup>
+          </Select>
+          <div class="inline">
+            <Select label="加载选项示例" loading model-value=""/>
+            <Select label="空选项示例" :options="[]" model-value=""/>
+          </div>
+        </div>
+      </Card>
+      <Card title="操作菜单">
+        <template #actions><small>Dropdown · Menu · MenuItem</small></template>
+        <SettingRow label="数据配置">
+          <Dropdown label="更多操作" :items="actions" @command="previewCommand"/>
+        </SettingRow>
+        <SettingRow label="自定义菜单">
+          <Dropdown label="示例设置" @command="previewCommand">
+            <template #trigger><Icon name="SlidersHorizontal" :size="16"/></template>
+            <MenuItem command="preview" icon="FileText">预览</MenuItem>
+            <MenuItem command="edit" icon="Pencil">编辑</MenuItem>
+          </Dropdown>
+        </SettingRow>
+        <SettingRow label="最近操作" :value="command || '—'"/>
       </Card>
     </div>
     <div class="equal">
@@ -215,7 +265,7 @@ function reset() {
         </div>
         <div class="inline example-size">
           <Button :control-size="size" variant="primary" @click="size=defaultSize">恢复标准</Button>
-          <Dropdown :control-size="size" v-model="interval" label="尺寸示例时间范围" :options="timeOptions"/>
+          <Select :control-size="size" v-model="interval" label="尺寸示例时间范围" :options="timeOptions"/>
           <Tooltip label="尺寸说明" text="同时调整名称输入框、示例按钮和下拉框的高度。"/>
         </div>
       </Card>
@@ -266,7 +316,7 @@ function reset() {
 
     <Card title="间距与字号">
       <template #actions><Select v-model="selected" label="文字样式">
-        <option v-for="level in levels" :key="level">{{level}}</option>
+        <SelectOption v-for="level in levels" :key="level" :value="level">{{level}}</SelectOption>
       </Select></template>
       <div class="spacing">
         <div v-for="n in spaces" :key="n"><i :style="{height:'var(--'+n+')'}"/><small>{{values[n]}}</small></div>

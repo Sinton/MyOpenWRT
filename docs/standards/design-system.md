@@ -69,7 +69,7 @@
 | Popover | label 提供标题和触发按钮名称，v-model 控制开关。trigger 插槽放触发图标，actions 插槽放标题操作，默认插槽接收 close。桌面锚定按钮，宽度不超过 560 px 时切换为底部模态面板。Esc 关闭后焦点返回触发按钮 |
 | Switch | label、checked、disabled，触发 toggle |
 | Segmented | label、options 和 v-model，选项提供稳定 value 和 label |
-| Dropdown | 主题化单选下拉。label、v-model、options、placeholder、disabled。选项提供唯一 value、label 和可选 disabled。网口和时间范围统一使用此组件 |
+| Dropdown | 主题化单选下拉。label、v-model、options、placeholder、disabled。选项提供唯一 value、label 和可选 disabled。网口、时间范围、测速服务器、流量上限与测速订阅统一使用此组件 |
 | Select | 需要系统原生选择器时使用。label、v-model 和原生 option 插槽 |
 | Search | label、placeholder、disabled 和 v-model，复用 Input 的前缀插槽和焦点样式 |
 | Progress | label 和 0 至 100 的 value，缺失时保留未定状态。show-value 显示数值，compact 减小高度，tone 可选 accent、teal、violet、positive、warning 和 danger |
@@ -86,7 +86,7 @@ Modal 使用原生 dialog 的模态行为和 ::backdrop，浏览器负责限制�
 
 表格行距、信息行高度、遮罩层级和提示层级分别使用 `--table-padding`、`--row-height`、`--layer-mask` 和 `--layer-toast`。进度条颜色由业务数据对应的 tone 明确指定，组件顺序变化不影响颜色。
 
-Dropdown 保留字符串或数字值的类型。展开后用方向键、Home、End 移动，Enter 或空格确认，Esc 或点击外部取消。高度、菜单最小宽度及阴影使用 `--dropdown-height`、`--dropdown-width`、`--dropdown-shadow`。
+Dropdown 保留字符串或数字值的类型。使用 `block` 让触发器和菜单占满所在列，长名称在按钮中省略，在菜单中完整换行。弹窗内的菜单按视口定位，随滚动和窗口尺寸变化更新位置。展开后用方向键、Home、End 移动，Enter 或空格确认，Esc 或点击外部取消。高度、菜单最小宽度及阴影使用 `--dropdown-height`、`--dropdown-width`、`--dropdown-shadow`。
 
 ## 拓扑与数据真实性
 

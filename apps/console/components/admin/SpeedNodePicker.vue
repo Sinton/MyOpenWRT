@@ -1,6 +1,6 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
-import { Button, Dialog, Icon, Feedback, Pagination, Search, Select } from '@myopenwrt/ui'
+import { Button, Dialog, Dropdown, Icon, Feedback, Pagination, Search } from '@myopenwrt/ui'
 import { useDashboard } from '@/stores/dashboard.js'
 import { Limits } from '@/domain/proxy/profiles.js'
 import NodeOption from '../proxy/NodeOption.vue'
@@ -11,6 +11,7 @@ const { state, proxyRuntime, nodeDelay } = useDashboard()
 const open = ref(false)
 const query = ref('')
 const page = ref(1)
+const profileOptions = computed(() => state.profiles.map(({ id, name }) => ({ value: id, label: name })))
 const selected = computed({
   get: () => props.profile?.id ?? '',
   set: value => emit('selectProfile', value)
@@ -37,9 +38,8 @@ watch([open, query, () => props.profile], () => { page.value = 1 })
 </script>
 <template>
   <div v-if="state.profiles.length" class="speed-picker">
-    <Select v-model="selected" label="测速订阅" :disabled="disabled">
-      <option v-for="item in state.profiles" :key="item.id" :value="item.id">{{item.name}}</option>
-    </Select>
+    <Dropdown v-model="selected" label="测速订阅" :options="profileOptions"
+      control-size="middle" block :disabled="disabled"/>
     <Button class="pick-node" label="选择测速节点" :disabled="disabled || !profile?.nodes.length" @click="open=true">
       <span>{{node?.name ?? '选择节点'}}</span>
       <small v-if="node">{{delay(node).text}}</small>
@@ -58,7 +58,7 @@ watch([open, query, () => props.profile], () => { page.value = 1 })
 </template>
 <style scoped>
 .speed-picker {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:var(--space-3)}
-.speed-picker :deep(select),.pick-node {min-width:0;width:100%;height:var(--control-middle);font-size:var(--text-label)}
+.pick-node {min-width:0;width:100%;height:var(--control-middle);font-size:var(--text-label)}
 .pick-node span {overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-right:auto}
 .pick-node small {white-space:nowrap;color:var(--secondary)}
 .speed-nodes {display:grid;gap:var(--space-2);margin-block:var(--space-3)}

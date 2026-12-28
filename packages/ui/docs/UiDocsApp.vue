@@ -200,6 +200,7 @@ function reset() {
           </Popover>
         </div>
         <SettingRow label="下拉选择"><Dropdown label="时间范围示例" v-model="interval" :options="timeOptions"/></SettingRow>
+        <Dropdown block control-size="middle" label="等宽时间范围示例" v-model="interval" :options="timeOptions"/>
         <SettingRow label="按钮">
           <div class="inline"><Button disabled>已禁用</Button><Button variant="link" @click="reset">重置</Button></div>
         </SettingRow>

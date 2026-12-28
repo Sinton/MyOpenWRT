@@ -2,11 +2,25 @@ import { FORMAT, newRule, ruleError } from './configuration.js'
 import { subnet } from './management.js'
 
 export const FORWARDS_FORMAT = 'myopenwrt-forwards-v1'
+export const FORWARDS_PAGE_SIZE = 6
 export const ImportMode = Object.freeze({ MERGE: 'merge', REPLACE: 'replace' })
 export const importModes = Object.freeze([
   { label: '合并更新', value: ImportMode.MERGE },
   { label: '覆盖现有', value: ImportMode.REPLACE }
 ])
+
+export function paginateForwards(rows, currentPage, pageSize = FORWARDS_PAGE_SIZE) {
+  const list = Array.isArray(rows) ? rows : []
+  const pages = Math.ceil(list.length / pageSize)
+  const requested = Number.isInteger(currentPage) ? currentPage : 1
+  const page = Math.max(1, Math.min(pages || 1, requested))
+  const start = (page - 1) * pageSize
+  return {
+    page,
+    pages,
+    items: list.slice(start, start + pageSize)
+  }
+}
 
 export const MAX_IMPORT_BYTES = 80 * 1024
 const DEFAULT_RULE_LIMIT = 64

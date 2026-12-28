@@ -1,8 +1,8 @@
 <script setup>
-import { computed, reactive, ref } from 'vue'
-import { ActionBar, Alert, Button, Card, Feedback, FormItem, Input, Link, Segmented, SettingRow, Switch, Tag } from '@myopenwrt/ui'
+import { computed, reactive, ref, watch } from 'vue'
+import { ActionBar, Alert, Button, Card, Feedback, FormItem, Input, Link, Pagination, Segmented, SettingRow, Switch, Tag } from '@myopenwrt/ui'
 import { Change, Operation, newRule, protocolName, protocols, ruleError } from '@/domain/network/configuration.js'
-import { downloadForwards } from '@/domain/network/forwards.js'
+import { FORWARDS_PAGE_SIZE, downloadForwards, paginateForwards } from '@/domain/network/forwards.js'
 import { subnet } from '@/domain/network/management.js'
 import { useDashboard } from '@/stores/dashboard.js'
 import ForwardImportModal from './ForwardImportModal.vue'
@@ -15,10 +15,29 @@ const draft = reactive(newRule())
 const editing = ref('')
 const checked = ref(false)
 const importing = ref(false)
+const page = ref(1)
 const nameInput = ref(null)
+const paged = computed(()=>paginateForwards(rules.value,page.value))
+const pages = computed(()=>paged.value.pages)
+const pagedRules = computed(()=>paged.value.items)
 const error = computed(()=>checked.value ? ruleError(draft,props.settings.snapshot.lan) : '')
 const full = computed(()=>!editing.value && rules.value.length>=props.settings.limit)
 const fields = [['external','外部端口'],['internal','内部端口']]
+watch(pages,count=>{
+  const clamped = Math.max(1,Math.min(count || 1,page.value))
+  if (page.value!==clamped) {
+    page.value = clamped
+  }
+})
+watch(rules,(next,prev)=>{
+  if (editing.value && !next.some(item=>item.id===editing.value)) {
+    editing.value = ''
+    Object.assign(draft,newRule())
+    checked.value = false
+  } else if (!importing.value && Array.isArray(prev) && next.length===prev.length+1) {
+    page.value = Math.max(1,Math.ceil(next.length/FORWARDS_PAGE_SIZE))
+  }
+})
 function edit(entry) {
   editing.value = entry?.id ?? ''
   Object.assign(draft,entry?.rule ?? newRule())
@@ -57,7 +76,7 @@ function exportRules() {
         </div>
       </template>
       <div v-if="rules.length" class="forward-list">
-        <div v-for="entry in rules" :key="entry.id" class="forward-item" :class="{inactive:!entry.rule.enabled}">
+        <div v-for="entry in pagedRules" :key="entry.id" class="forward-item" :class="{inactive:!entry.rule.enabled}">
           <div class="row forward-head">
             <div class="inline forward-title">
               <strong>{{entry.rule.name}}</strong>
@@ -74,6 +93,7 @@ function exportRules() {
         </div>
       </div>
       <Feedback v-else block>暂无端口转发规则</Feedback>
+      <Pagination v-model="page" :pages="pages" :disabled="busy"/>
       <template #footer>
         <div v-if="settings.foreign">另有 {{settings.foreign}} 条规则由 LuCI 管理。</div>
         下级路由器处于路由模式时，需先转发至其 WAN 口 IP，再由下级路由器转发至内网终端。

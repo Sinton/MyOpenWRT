@@ -1,13 +1,14 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
 import { Alert, Button, Card, Feedback, Link, Modal, Progress, SettingRow, Skeleton, StatusDot, Switch, Tag } from '@myopenwrt/ui'
+import PageSkeleton from '@/components/common/PageSkeleton.vue'
 import NetworkTopology from '@/components/common/topology/NetworkTopology.vue'
 import PreviewTopology from '@/components/common/topology/PreviewTopology.vue'
 import MacAddress from '@/components/common/MacAddress.vue'
 import WanForm from '@/components/wan/WanForm.vue'
 import { useDashboard } from '@/stores/dashboard.js'
 import { useWan } from '@/composables/useWan.js'
-import { Protocol, duration } from '@/domain/dashboard.js'
+import { Protocol, Page, duration } from '@/domain/dashboard.js'
 import { LivePage } from '@/domain/navigation.js'
 import { LogTab } from '@/domain/monitor/logs.js'
 import { liveNetwork } from '@/domain/network/topology.js'
@@ -65,12 +66,14 @@ function submit() {
   <PreviewTopology v-if="preview" :protocol="runtime?.protocol" :connected="runtime?.up"/>
   <NetworkTopology v-else-if="sample" :network="network" @internet="navigate(LivePage.TRAFFIC)"
     @peer="navigate(LivePage.TRAFFIC)" @router="navigate(LivePage.PORTS)" @diagnose="navigate(LivePage.PORTS)"/>
+  <PageSkeleton v-else-if="!degraded && (runtime || !loading)" page="topology" :animated="!state.reduceMotion"/>
   <Card v-if="degraded">
     <Alert type="error">{{degraded}}
       <template #action><Button variant="link" :disabled="busy || loading" @click="reload">重新读取</Button></template>
     </Alert>
   </Card>
-  <Card v-if="!runtime && loading"><Skeleton variant="panel" :rows="3">正在读取宽带状态…</Skeleton></Card>
+  <PageSkeleton v-if="!runtime && loading" :page="Page.WAN" :include-topology="!preview && !sample && !degraded"
+    :animated="!state.reduceMotion" status-text="正在读取宽带状态…"/>
   <div v-if="runtime" class="equal wan-panels">
     <Card title="宽带连接">
       <template #heading>

@@ -19,7 +19,7 @@ function updated(value) {
   <template #actions>
     <Button variant="link" :disabled="!!state.busy || locked" @click="open(Panel.ADD)"><Icon name="Plus" :size="16"/>添加订阅</Button>
   </template>
-  <Skeleton v-if="library.loading" variant="card" :rows="3">正在读取订阅…</Skeleton>
+  <Skeleton v-if="library.loading" variant="card" headless :rows="3">正在读取订阅…</Skeleton>
   <Alert v-else-if="library.error" type="error" class="note">
     {{library.error}}
     <template #action><Button variant="link" :disabled="library.saving || queued" @click="loadSubscriptions">重新载入</Button></template>

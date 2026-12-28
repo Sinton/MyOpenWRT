@@ -1,10 +1,11 @@
 <script setup>
 import { computed, shallowRef } from 'vue'
-import { Button, Card, Feedback, Skeleton, Tabs } from '@myopenwrt/ui'
+import { Button, Card, Feedback, Tabs } from '@myopenwrt/ui'
 import { useManagement } from '@/composables/useManagement.js'
 import { useDashboard } from '@/stores/dashboard.js'
 import { Page } from '@/domain/dashboard.js'
 import { AdminPage, NetworkTab, SystemTab, tabOptions } from '@/domain/network/management.js'
+import PageSkeleton from '@/components/common/PageSkeleton.vue'
 import BackupSettings from '@/components/admin/BackupSettings.vue'
 import SettingsReview from '@/components/admin/SettingsReview.vue'
 import SystemAdmin from '@/components/admin/SystemAdmin.vue'
@@ -48,9 +49,8 @@ const {data,loading,busy,error,failure,output,read,submit} = useManagement(secti
   <Card v-if="error">
     <Feedback state="error">{{error}}</Feedback>
   </Card>
-  <Card v-else-if="loading">
-    <Skeleton variant="card" :rows="5">正在读取路由器配置…</Skeleton>
-  </Card>
+  <PageSkeleton v-else-if="loading" :page="page" :network-tab="tab" :system-tab="tab"
+    :animated="!state.reduceMotion" status-text="正在读取路由器配置…"/>
   <BackupSettings v-else-if="tab===SystemTab.BACKUP" :monitor="monitor" :temporary="data.rootfs==='initramfs'" :luci="luci" @review="preview"/>
   <component v-else-if="data" :is="view" v-bind="view===NetworkAdmin ? {reviewing:!!review} : {}" @review="preview" :tab="tab" @change-tab="tab=$event" :data="data" :monitor="monitor" :luci="luci" :busy="busy"
     :failure="failure" :submit="submit" :output="output"/>

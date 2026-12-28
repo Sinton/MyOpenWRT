@@ -1,10 +1,10 @@
 <script setup>
 import { computed } from 'vue'
-import { Alert, Button, Card, Icon, Progress, SettingRow, StatusDot } from '@myopenwrt/ui'
+import { Alert, Button, Card, Icon, Progress, SettingRow, Skeleton, StatusDot } from '@myopenwrt/ui'
 import { useDashboard } from '@/stores/dashboard.js'
 import { Page, Panel } from '@/domain/dashboard.js'
 
-const { state, profile, selectedNode, open, navigate, proxyRuntime, toggleProxy, probeDelays, releaseProbe, nodeDelay, locked, mutating } = useDashboard()
+const { state, profile, selectedNode, open, navigate, proxyRuntime, library, toggleProxy, probeDelays, releaseProbe, nodeDelay, locked, mutating } = useDashboard()
 defineProps({ deviceMode: Boolean })
 
 const stopping = computed(()=>proxyRuntime.running || proxyRuntime.tproxy)
@@ -64,6 +64,7 @@ const currentDelay = computed(() => nodeDelay(selectedNode.value?.id))
     </div>
   </template>
   <Button v-else-if="stopping" :disabled="locked" @click="toggleProxy">关闭代理</Button>
+  <Skeleton v-else-if="library.loading" variant="card" headless :rows="2" :animated="!state.reduceMotion">正在读取代理配置…</Skeleton>
   <p v-else-if="!deviceMode" class="note">暂无订阅</p>
   <Button v-if="state.page===Page.HOME && !deviceMode" variant="plain" class="proxy-link" @click="navigate(Page.PROXY)">
     管理代理<Icon name="ChevronRight" :size="15"/>

@@ -1,24 +1,88 @@
 <script setup>
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref, shallowRef } from 'vue'
 import { Alert, Button, Card, Feedback, FormItem, Icon, Input, Link, Skeleton, Toast } from '@myopenwrt/ui'
 import { firmwareRequest, FORBIDDEN, UNAUTHORIZED } from '@/api/firmware.js'
-import { appGitHash, appVersion, device } from '@/domain/dashboard.js'
+import { readStatus } from '@/api/monitor.js'
+import PageSkeleton from '@/components/common/PageSkeleton.vue'
+import { Page, appGitHash, appVersion, device } from '@/domain/dashboard.js'
+import { parseHashRoute } from '@/domain/navigation.js'
 import { readDarkPreference, readReducedMotionPreference } from '@/domain/preferences.js'
 
+const SESSION_ROLE_KEY = 'myopenwrtRole'
+const ROLE_ADMIN = 'admin'
+const ROLE_VIEWER = 'viewer'
+
+function readSessionRole() {
+  try {
+    const value = window.history.state?.[SESSION_ROLE_KEY]
+    if (value === ROLE_ADMIN || value === ROLE_VIEWER) {
+      return value
+    }
+  } catch {
+    return null
+  }
+  return null
+}
+
+function writeSessionRole(isAdmin) {
+  try {
+    const current = window.history.state && typeof window.history.state === 'object'
+      ? window.history.state
+      : {}
+    const role = isAdmin ? ROLE_ADMIN : ROLE_VIEWER
+    if (current[SESSION_ROLE_KEY] === role) { return }
+    window.history.replaceState({ ...current, [SESSION_ROLE_KEY]: role }, '')
+  } catch {
+    // Ignore history state errors in restricted browsing contexts
+  }
+}
+
+function clearSessionRole() {
+  try {
+    const current = window.history.state
+    if (!current || typeof current !== 'object' || !(SESSION_ROLE_KEY in current)) { return }
+    const next = { ...current }
+    delete next[SESSION_ROLE_KEY]
+    window.history.replaceState(Object.keys(next).length ? next : null, '')
+  } catch {
+    // Ignore history state errors in restricted browsing contexts
+  }
+}
+
+const cachedRole = readSessionRole()
 const username = ref('root')
 const password = ref('')
-const admin = ref(false)
-const authenticated = ref(false)
-const checking = ref(true)
+const admin = ref(cachedRole === ROLE_ADMIN)
+const authenticated = ref(cachedRole !== null)
+const checking = ref(cachedRole === null)
+const prefetchedSample = shallowRef(null)
 const offline = ref(false)
 const busy = ref(false)
 const error = ref('')
 const dark = ref(readDarkPreference())
 const reduceMotion = ref(readReducedMotionPreference())
+const bootRoute = computed(() =>
+  parseHashRoute(window.location.hash, { live: true, admin: true }) ?? { page: Page.HOME }
+)
 
 function syncPreferences() {
   dark.value = readDarkPreference()
   reduceMotion.value = readReducedMotionPreference()
+}
+
+async function verifySessionSilently() {
+  try {
+    const response = await firmwareRequest('session')
+    if (response.ok) {
+      const nextAdmin = (await response.json()).admin === true
+      admin.value = nextAdmin
+      writeSessionRole(nextAdmin)
+    } else if ([UNAUTHORIZED, FORBIDDEN].includes(response.status)) {
+      expire()
+    }
+  } catch {
+    // Transient offline states while mounted are handled by useMonitor polling
+  }
 }
 
 async function checkSession() {
@@ -26,10 +90,24 @@ async function checkSession() {
   checking.value = true
   error.value = ''
   try {
-    const response = await firmwareRequest('session')
-    admin.value = response.ok && (await response.json()).admin === true
-    authenticated.value = response.ok
-    offline.value = ![UNAUTHORIZED, FORBIDDEN].includes(response.status) && !response.ok
+    const [response, initialSample] = await Promise.all([
+      firmwareRequest('session'),
+      readStatus().catch(() => null)
+    ])
+    if (response.ok) {
+      const nextAdmin = (await response.json()).admin === true
+      prefetchedSample.value = initialSample
+      admin.value = nextAdmin
+      writeSessionRole(nextAdmin)
+      authenticated.value = true
+      offline.value = false
+    } else {
+      clearSessionRole()
+      prefetchedSample.value = null
+      admin.value = false
+      authenticated.value = false
+      offline.value = ![UNAUTHORIZED, FORBIDDEN].includes(response.status)
+    }
   } catch {
     offline.value = true
   } finally {
@@ -45,7 +123,10 @@ async function signIn() {
   try {
     const response = await firmwareRequest('login', { credentials })
     if (response.ok) {
-      admin.value = (await response.json()).admin === true
+      const nextAdmin = (await response.json()).admin === true
+      prefetchedSample.value = null
+      admin.value = nextAdmin
+      writeSessionRole(nextAdmin)
       authenticated.value = true
     } else if (response.status === UNAUTHORIZED) {
       error.value = '账号或密码不正确。'
@@ -64,6 +145,8 @@ async function signIn() {
 
 function expire(message) {
   syncPreferences()
+  clearSessionRole()
+  prefetchedSample.value = null
   authenticated.value = false
   error.value = message || '会话已失效，请重新登录。'
 }
@@ -76,6 +159,8 @@ async function signOut() {
     const response = await firmwareRequest('logout')
     if (response.ok || [UNAUTHORIZED, FORBIDDEN].includes(response.status)) {
       syncPreferences()
+      clearSessionRole()
+      prefetchedSample.value = null
       authenticated.value = false
     } else {
       error.value = '退出失败，请重试。'
@@ -87,12 +172,29 @@ async function signOut() {
   }
 }
 
-onMounted(checkSession)
+function syncHistoryRole() {
+  if (authenticated.value) {
+    writeSessionRole(admin.value)
+  }
+}
+
+onMounted(() => {
+  window.addEventListener('hashchange', syncHistoryRole)
+  if (authenticated.value) {
+    verifySessionSilently()
+  } else {
+    checkSession()
+  }
+})
+
+onUnmounted(() => {
+  window.removeEventListener('hashchange', syncHistoryRole)
+})
 </script>
 
 <template>
   <template v-if="authenticated">
-    <slot :admin="admin" :on-session-expired="expire" :end-session="signOut" :signing-out="busy"/>
+    <slot :admin="admin" :initial-sample="prefetchedSample" :on-session-expired="expire" :end-session="signOut" :signing-out="busy"/>
     <div v-if="error" class="shell login-notice" :class="{ dark, still: reduceMotion }"><Toast alert>{{error}}</Toast></div>
   </template>
   <div v-else-if="checking" class="shell boot-shell" :class="{ dark, still: reduceMotion }">
@@ -121,11 +223,8 @@ onMounted(checkSession)
         <Skeleton variant="block" :animated="!reduceMotion" class="boot-title" label="正在加载页面标题"/>
       </header>
       <div class="workspace">
-        <Card><Skeleton variant="panel" :rows="3" :animated="!reduceMotion">正在读取设备状态…</Skeleton></Card>
-        <div class="split">
-          <Card><Skeleton variant="card" :rows="4" :animated="!reduceMotion" label="正在加载主面板"/></Card>
-          <Card><Skeleton variant="card" :rows="4" :animated="!reduceMotion" label="正在加载状态面板"/></Card>
-        </div>
+        <PageSkeleton :page="bootRoute.page" :network-tab="bootRoute.networkTab"
+          :system-tab="bootRoute.systemTab" :animated="!reduceMotion"/>
       </div>
     </main>
   </div>

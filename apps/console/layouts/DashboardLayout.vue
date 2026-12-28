@@ -1,6 +1,6 @@
 <script setup>
 import { Button, Icon, Link, Mask, StatusDot, Tag, Toast } from '@myopenwrt/ui'
-import { ref, provide, computed, watch } from 'vue'
+import { ref, provide, computed, watch, watchEffect } from 'vue'
 import { Page, Panel, appGitHash, appVersion, device, portNames, ranges, routerDisplayNames } from '@/domain/dashboard.js'
 import { preferredPortName } from '@/domain/traffic/filters.js'
 import { dashboardKey, createDashboard } from '@/stores/dashboard.js'
@@ -21,7 +21,9 @@ const luci = luciBase(managementOrigin())
 const readOnly = computed(() => props.readOnlyDevice ?? props.deviceMode)
 const context = createDashboard(Boolean(props.monitor), readOnly.value, props.monitor?.onSessionExpired)
 if (props.monitor) { context.center = useMessageCenter(context,props.monitor) }
-context.state.canTestNode = Boolean(props.monitor?.admin)
+watchEffect(() => {
+  context.state.canTestNode = Boolean(props.monitor?.admin)
+})
 provide(dashboardKey, context)
 const { state, navigate, summary, open, toggleTheme } = context
 useHashRoute(context, computed(() => ({
@@ -39,12 +41,15 @@ watch(() => props.monitor?.sample?.ports, ports => {
 }, { immediate: true })
 watch(() => props.monitor?.sample?.proxy, proxy => {
   if (proxy) { context.syncProxy(proxy) }
-})
+}, { immediate: true })
 const activeNav = computed(() => {
   if (props.monitor?.admin && state.page===LivePage.PORTS) { return Page.DIAG }
   return state.page===LivePage.SYSTEM ? Page.HOME : state.page
 })
-const primary = navigation(Boolean(props.monitor),props.monitor?.admin).filter(item => !readOnly.value || item.name!==Page.PROXY)
+const primary = computed(() =>
+  navigation(Boolean(props.monitor), props.monitor?.admin)
+    .filter(item => !readOnly.value || item.name !== Page.PROXY)
+)
 const live = computed(() => props.monitor && liveViews.includes(state.page))
 const firmware = computed(() => {
   if (!props.monitor) { return device.firmware }

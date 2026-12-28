@@ -1,11 +1,11 @@
 <script setup>
 import NodeOption from './NodeOption.vue'
-import { Alert, Button, Card, Feedback, Pagination, Search, SettingRow, Tabs } from '@myopenwrt/ui'
+import { Alert, Button, Card, Feedback, Pagination, Search, SettingRow, Skeleton, Tabs } from '@myopenwrt/ui'
 import { ref, computed, watch } from 'vue'
 import { useDashboard } from '@/stores/dashboard.js'
 import { Source, View, Limits } from '@/domain/proxy/profiles.js'
 import SubscriptionUsage from './SubscriptionUsage.vue'
-const { testNodeSpeed, state, profile, locked, mutating, canQueue, probeState, choose, proxyRuntime, probeDelays, nodeDelay } = useDashboard()
+const { testNodeSpeed, state, profile, library, locked, mutating, canQueue, probeState, choose, proxyRuntime, probeDelays, nodeDelay } = useDashboard()
 const tab = ref(View.SERVERS)
 const query = ref('')
 const page = ref(1)
@@ -98,6 +98,17 @@ const details = computed(() => {
     <Pagination :pages="pages" v-model="page"/>
   </template>
 </Card>
+<Card v-else-if="library.loading" class="profiles-detail">
+  <div class="detail-skeleton" aria-hidden="true">
+    <Skeleton variant="block" class="detail-title-bone" :animated="!state.reduceMotion"/>
+    <Skeleton variant="block" class="detail-tabs-bone" :animated="!state.reduceMotion"/>
+    <div class="row detail-search">
+      <Skeleton variant="block" class="detail-search-bone" :animated="!state.reduceMotion"/>
+      <Skeleton variant="block" class="detail-action-bone" :animated="!state.reduceMotion"/>
+    </div>
+  </div>
+  <Skeleton variant="table" :rows="6" :animated="!state.reduceMotion">正在读取节点列表…</Skeleton>
+</Card>
 <Card v-else class="profiles-detail">
   <Feedback block>添加订阅后，可查看节点、策略组和分流规则</Feedback>
 </Card>
@@ -106,4 +117,9 @@ const details = computed(() => {
 <style scoped>
 .node-line {display:flex;align-items:center;gap:var(--space-3);min-width:0}
 .node-line > :not(:first-child) {flex-shrink:0}
+.detail-skeleton {display:grid;gap:var(--space-4);margin-bottom:var(--space-4)}
+.detail-title-bone {--skeleton-width:140px;--skeleton-height:22px}
+.detail-tabs-bone {--skeleton-width:min(100%,260px);--skeleton-height:36px}
+.detail-search-bone {flex:1 1 180px;--skeleton-height:var(--control-middle)}
+.detail-action-bone {--skeleton-width:108px;--skeleton-height:var(--control-middle)}
 </style>

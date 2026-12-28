@@ -1,4 +1,4 @@
-import { createApp, h, reactive } from 'vue'
+import { createApp, h, reactive, watchEffect } from 'vue'
 import DashboardLayout from '@/layouts/DashboardLayout.vue'
 import FirmwareSession from '@/components/monitor/FirmwareSession.vue'
 import { useMonitor } from '@/composables/useMonitor.js'
@@ -10,11 +10,19 @@ const readOnlyDevice = mode === 'device'
 const deviceMode = firmware || readOnlyDevice
 
 const LiveConsole = {
-  props: { admin: Boolean, onSessionExpired: Function, endSession: Function, signingOut: Boolean },
+  props: {
+    admin: Boolean,
+    initialSample: Object,
+    onSessionExpired: Function,
+    endSession: Function,
+    signingOut: Boolean
+  },
   setup(props) {
-    const monitor = reactive(useMonitor(props.onSessionExpired))
+    const monitor = reactive(useMonitor(props.onSessionExpired, props.initialSample))
     monitor.firmware = firmware
-    monitor.admin = firmware && props.admin
+    watchEffect(() => {
+      monitor.admin = firmware && props.admin
+    })
     return () => h(DashboardLayout, {
       monitor,
       deviceMode: true,

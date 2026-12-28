@@ -1,5 +1,5 @@
 <script setup>
-import { Card, Feedback, Skeleton } from '@myopenwrt/ui'
+import { Card, Feedback } from '@myopenwrt/ui'
 import { computed, toRefs } from 'vue'
 import { Page } from '@/domain/dashboard.js'
 import { LogTab } from '@/domain/monitor/logs.js'
@@ -7,6 +7,7 @@ import { LivePage } from '@/domain/navigation.js'
 import { useDashboard } from '@/stores/dashboard.js'
 import { clockTime } from '@/domain/monitor/telemetry.js'
 import { liveNetwork } from '@/domain/network/topology.js'
+import PageSkeleton from '@/components/common/PageSkeleton.vue'
 import NetworkTopology from '@/components/common/topology/NetworkTopology.vue'
 import TrafficTotals from '@/components/traffic/TrafficTotals.vue'
 import TrafficUsage from '@/components/traffic/TrafficUsage.vue'
@@ -49,15 +50,12 @@ function showTraffic(port) {
     <small>正在自动重连</small>
   </Feedback>
 </Card>
-<Card v-else-if="!sample && page!==traffic && page!==logs && page!==Page.WAN && !adminPage">
-  <Skeleton variant="panel" :rows="3">正在读取设备状态…</Skeleton>
-</Card>
-<div v-if="!sample && !error && overview" class="split">
-  <Card><Skeleton variant="card" :rows="4" label="正在加载实时流量"/></Card>
-  <Card><Skeleton variant="card" :rows="4" label="正在加载代理服务"/></Card>
-</div>
+<PageSkeleton v-else-if="!sample && page!==traffic && page!==logs && page!==Page.WAN && !adminPage"
+  :page="page" :animated="!state.reduceMotion"/>
 <WanView v-if="page===Page.WAN" :monitor="monitor" :luci="luci"/>
 <AdminView v-if="adminPage" :key="page" :monitor="monitor" :page="page" :luci="luci"/>
+<PageSkeleton v-if="!sample && !error && adminPage && diagnose"
+  :page="ports" :animated="!state.reduceMotion" status-text="正在读取网口状态…"/>
 <template v-if="sample && page!==traffic && page!==logs && page!==Page.WAN">
   <SystemDetailsView v-if="page===LivePage.SYSTEM" :sample="sample" :resource-sample="resourceSample"
     v-model:resource-seconds="resourceSeconds" :luci="luci" :address="address" :stamp="stamp"/>
@@ -88,11 +86,13 @@ function showTraffic(port) {
 </template>
 <template v-if="page===traffic">
   <TrafficUsage v-model:port="selected" :ports="sample?.ports" :show-port-picker="!sample">
-    <div v-if="sample" class="stack expanded">
-      <LiveTraffic v-model="selected" v-model:seconds="seconds" :sample="sample" :stamp="stamp"/>
+    <div class="stack expanded">
+      <LiveTraffic v-if="sample" v-model="selected" v-model:seconds="seconds" :sample="sample" :stamp="stamp"/>
+      <PageSkeleton v-else-if="!error" page="traffic-chart" :animated="!state.reduceMotion" status-text="正在读取实时流量…"/>
     </div>
   </TrafficUsage>
   <TrafficTotals v-if="sample" :ports="sample.ports"/>
+  <PageSkeleton v-else-if="!error" page="traffic-totals" :animated="!state.reduceMotion" status-text="正在读取累计流量…"/>
 </template>
 </template>
 <style scoped>

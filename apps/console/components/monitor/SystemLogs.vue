@@ -125,7 +125,7 @@ async function copyFiltered() {
       <Feedback v-if="center.error" state="error">{{center.error}}
         <template #action><Button variant="link" :disabled="center.loading" @click="center.reload">重试</Button></template>
       </Feedback>
-      <Skeleton v-else-if="!tabReady" variant="table" :rows="6">正在读取…</Skeleton>
+      <Skeleton v-else-if="!tabReady" variant="table" :rows="10">正在读取…</Skeleton>
       <Feedback v-else-if="!filtered.length">
         {{hasFilters ? '没有符合条件的记录' : '暂无记录'}}
         <template v-if="hasFilters" #action><Button variant="link" @click="reset">清除筛选</Button></template>

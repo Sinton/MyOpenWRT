@@ -47,14 +47,15 @@ export function useHashRoute(dashboard, capabilitiesRef) {
       const nextHash = formatRouteHash(state, capabilitiesRef.value)
       if (!window.location.hash && state.page === Page.HOME) { return }
       if (window.location.hash !== nextHash) {
-        window.history.pushState(null, '', nextHash)
+        window.history.pushState(window.history.state, '', nextHash)
       }
     },
     { flush: 'sync' }
   )
 
+  applyLocationHash()
+
   onMounted(() => {
-    applyLocationHash()
     initialized = true
     window.addEventListener('hashchange', applyLocationHash)
     window.addEventListener('popstate', applyLocationHash)

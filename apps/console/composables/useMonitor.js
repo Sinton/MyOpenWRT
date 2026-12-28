@@ -6,11 +6,11 @@ const POLL_MS = SAMPLE_SECONDS * SECOND_MS
 const MAX_BACKOFF_MS = 30000
 const TIMEOUT_MS = 15000
 
-export function useMonitor(onSessionExpired) {
-  const sample = shallowRef(null)
+export function useMonitor(onSessionExpired, initialSample = null) {
+  const sample = shallowRef(initialSample)
   const error = ref('')
-  const lastSuccess = ref('')
-  const resourceSample = shallowRef(null)
+  const lastSuccess = ref(initialSample?.captured ?? '')
+  const resourceSample = shallowRef(initialSample)
   const resourceSeconds = ref(SAMPLE_SECONDS)
   let timer
   let resourceTimer
@@ -96,7 +96,11 @@ export function useMonitor(onSessionExpired) {
 
   onMounted(() => {
     document.addEventListener('visibilitychange', visibility)
-    refresh()
+    if (sample.value) {
+      timer = setTimeout(refresh, POLL_MS)
+    } else {
+      refresh()
+    }
   })
   onUnmounted(() => {
     stop()

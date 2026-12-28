@@ -49,7 +49,11 @@ const history = computed(() => {
       <small v-else>{{port}}</small>
     </template>
     <div class="totals">
-      <Statistic v-for="item in totals" :key="item.label" :label="item.label" :icon="item.icon" :value="formatBytes(item.value, '—')"/>
+      <Statistic v-for="item in totals" :key="item.label" :label="item.label" :icon="item.icon" :value="formatBytes(item.value, '—')">
+        <template v-if="loading && !usage" #value>
+          <Skeleton variant="block" class="stat-bone" label="正在读取流量统计"/>
+        </template>
+      </Statistic>
     </div>
   </Card>
   <slot/>
@@ -69,7 +73,7 @@ const history = computed(() => {
       </Table>
       <small>按有效采样区间累计，停机或失联期间留空。</small>
     </template>
-    <Skeleton v-else-if="loading && !error" variant="table" :rows="5">正在读取历史用量…</Skeleton>
+    <Skeleton v-else-if="loading && !error" variant="table" :rows="7">正在读取历史用量…</Skeleton>
     <Feedback v-else-if="usage && !error" block>{{port}} 在此范围内暂无用量记录</Feedback>
   </Card>
 </template>
@@ -77,6 +81,7 @@ const history = computed(() => {
 .totals {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:var(--space-4) 0 0;text-align:center}
 .totals > :deep(div) {padding:var(--space-3)}
 .totals > :deep(div + div) {border-left:1px solid var(--line)}
+.stat-bone {display:inline-block;vertical-align:middle;--skeleton-width:84px;--skeleton-height:26px}
 @media(max-width:480px) {
   .totals > :deep(div) {padding:var(--space-2)}
 }

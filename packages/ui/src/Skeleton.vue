@@ -7,6 +7,7 @@ defineProps({
   },
   rows: { type: Number, default: 3 },
   animated: { type: Boolean, default: true },
+  headless: { type: Boolean, default: false },
   label: { type: String, default: '正在加载' }
 })
 const lineWidths = ['92%', '76%', '84%', '62%', '88%']
@@ -18,7 +19,7 @@ const widthAt = index => lineWidths[index % lineWidths.length]
     <span v-if="$slots.default" class="sr-only"><slot/></span>
     <span v-if="variant==='block'" class="bone block-bone" aria-hidden="true"/>
     <div v-else-if="variant==='panel'" class="panel-wrap" aria-hidden="true">
-      <div class="row head-row">
+      <div v-if="!headless" class="row head-row">
         <span class="bone title-bone"/>
         <span class="bone pill-bone"/>
       </div>
@@ -34,7 +35,7 @@ const widthAt = index => lineWidths[index % lineWidths.length]
       </div>
     </div>
     <div v-else-if="variant==='card'" class="card-wrap" aria-hidden="true">
-      <div class="row head-row">
+      <div v-if="!headless" class="row head-row">
         <span class="bone title-bone"/>
         <span class="bone pill-bone"/>
       </div>

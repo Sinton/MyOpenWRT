@@ -1,7 +1,8 @@
 <script setup>
 import { onScopeDispose, ref } from 'vue'
-import { Alert, Button, Card, Feedback, Link, SettingRow, Skeleton } from '@myopenwrt/ui'
+import { Alert, Button, Card, Feedback, Link, SettingRow } from '@myopenwrt/ui'
 import { useManagement } from '@/composables/useManagement.js'
+import PageSkeleton from '@/components/common/PageSkeleton.vue'
 import { AdminPage } from '@/domain/network/management.js'
 import { downloadBackup, Operation, poolText, readBackup } from '@/domain/network/configuration.js'
 
@@ -38,9 +39,7 @@ async function select(event) {
       <template #action><Button variant="link" @click="read">重试</Button></template>
     </Feedback>
   </Card>
-  <Card v-else-if="loading">
-    <Skeleton variant="card" :rows="4">正在读取网络配置…</Skeleton>
-  </Card>
+  <PageSkeleton v-else-if="loading" page="backup" status-text="正在读取网络配置…"/>
   <div v-else-if="data?.supported" class="equal">
     <Card title="网络配置备份">
       <template #actions><small>JSON</small></template>

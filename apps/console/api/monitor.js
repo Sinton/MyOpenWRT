@@ -1,13 +1,18 @@
 import { portNames } from '../domain/dashboard.js'
-import { firmwareRequest, FORBIDDEN, TELEMETRY_ACCEPT, UNAUTHORIZED } from './firmware.js'
+import { cgiFetch, DEVICE_CGI_ROOT, FirmwareSessionExpired, FORBIDDEN, UNAUTHORIZED, UNAVAILABLE } from './client.js'
+import { firmwareRequest } from './firmware.js'
+
+export { FirmwareSessionExpired }
 
 const firmware = import.meta.env?.MODE === 'firmware'
-const DEVICE_STATUS = './cgi-bin/telemetry/status'
-const DEVICE_USAGE = './cgi-bin/telemetry/usage'
-const HEADERS = { Accept: TELEMETRY_ACCEPT }
-const UNAVAILABLE = 503
+const DEVICE_STATUS = DEVICE_CGI_ROOT + 'status'
+const DEVICE_USAGE = DEVICE_CGI_ROOT + 'usage'
 
-export class FirmwareSessionExpired extends Error {}
+function assertSessionActive(response) {
+  if (firmware && (response.status === UNAUTHORIZED || response.status === FORBIDDEN)) {
+    throw new FirmwareSessionExpired()
+  }
+}
 
 /**
  * @param {AbortSignal} [signal]
@@ -16,13 +21,13 @@ export class FirmwareSessionExpired extends Error {}
 export async function readStatus(signal) {
   const response = firmware
     ? await firmwareRequest('status', { signal })
-    : await fetch(DEVICE_STATUS, { signal, headers: HEADERS, cache: 'no-store', mode: 'same-origin', redirect: 'error' })
-  if (firmware && [UNAUTHORIZED, FORBIDDEN].includes(response.status)) {
-    throw new FirmwareSessionExpired()
-  }
+    : await cgiFetch(DEVICE_STATUS, { signal })
+  assertSessionActive(response)
   if (response.status === UNAVAILABLE) {
     const { error } = await response.json().catch(() => ({}))
-    if (error === 'waiting') { return null }
+    if (error === 'waiting') {
+      return null
+    }
     throw new Error('设备采集暂不可用，正在等待下一次采样。')
   }
   if (!response.ok) {
@@ -43,10 +48,8 @@ export async function readStatus(signal) {
 export async function readTrafficUsage(signal) {
   const response = firmware
     ? await firmwareRequest('usage', { signal })
-    : await fetch(DEVICE_USAGE, { signal, headers: HEADERS, cache: 'no-store', mode: 'same-origin', redirect: 'error' })
-  if (firmware && [UNAUTHORIZED, FORBIDDEN].includes(response.status)) {
-    throw new FirmwareSessionExpired()
-  }
+    : await cgiFetch(DEVICE_USAGE, { signal })
+  assertSessionActive(response)
   if (!response.ok) {
     throw new Error('暂时无法读取历史用量。')
   }

@@ -18,7 +18,7 @@ const props = defineProps({
 })
 const luci = luciBase(managementOrigin())
 const readOnly = computed(() => props.readOnlyDevice ?? props.deviceMode)
-const context = createDashboard(Boolean(props.monitor), readOnly.value)
+const context = createDashboard(Boolean(props.monitor), readOnly.value, props.monitor?.onSessionExpired)
 if (props.monitor) { context.center = useMessageCenter(context,props.monitor) }
 context.state.canTestNode = Boolean(props.monitor?.admin)
 provide(dashboardKey, context)
@@ -53,7 +53,7 @@ function more() {
   state.menu = false
   open(Panel.MORE)
 }
-const normal = computed(() => summary.value === '网络正常')
+const normal = computed(() => summary?.value === '网络正常')
 function closeMenu() {
   state.menu = false
   menuOpen.value.focus()

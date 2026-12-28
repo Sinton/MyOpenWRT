@@ -83,6 +83,9 @@ def overlay_files(root, html):
         "usr/lib/myopenwrt/admin.uc": (ucode / "admin.uc", 0o644),
         "usr/lib/myopenwrt/wan.uc": (ucode / "wan.uc", 0o644),
         "usr/lib/myopenwrt/proxy.uc": (ucode / "proxy.uc", 0o644),
+        "usr/lib/myopenwrt/proxy/controller.uc": (ucode / "proxy/controller.uc", 0o644),
+        "usr/lib/myopenwrt/proxy/config.uc": (ucode / "proxy/config.uc", 0o644),
+        "usr/lib/myopenwrt/proxy/library.uc": (ucode / "proxy/library.uc", 0o644),
         "www/cgi-bin/my-openwrt": (ucode / "gateway.uc", 0o755),
         "www/my-openwrt/index.html": (Path(html), 0o644),
     }

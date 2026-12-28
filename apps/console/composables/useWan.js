@@ -12,7 +12,7 @@ const done = {
   [WanAction.CONFIRM]:'已保留宽带配置', [WanAction.ROLLBACK]:'已请求恢复原配置'
 }
 
-const deviceOnly = import.meta.env?.MODE === 'firmware' || import.meta.env?.MODE === 'device'
+const deviceOnly = import.meta.env.MODE === 'firmware' || import.meta.env.MODE === 'device'
 
 export function useWan(monitor,dashboard) {
   const preview = deviceOnly || monitor ? null : previewWan(dashboard)

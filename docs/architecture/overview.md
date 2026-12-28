@@ -45,7 +45,7 @@ flowchart LR
 | 语言 / 技术 | 所在目录或文件 | 实际运行位置 | 是否进入路由器固件 | 核心职责与选型原因 |
 | --- | --- | --- | --- | --- |
 | **Vue 3 + JavaScript + CSS** | `packages/ui/`<br/>`apps/console/`<br/>`vite.config.js` | 管理员浏览器 | 仅编译后的单个 `index.html` 入库 | 构建 `@myopenwrt/ui` 原子组件库与管理中台。经 `vite-plugin-singlefile` 内联为无外部资源依赖的单文件 HTML，由路由器 `uhttpd` 直接静态托管，浏览器端承担图表渲染、Clash 订阅规则编译与宽带流式测速。 |
-| **`ucode`（`.uc`）** | `openwrt/ucode/*.uc`<br/>`tests/openwrt/*.uc` | OpenWrt 路由器 | 是（源码直装，约数十 KB） | OpenWrt 22.03+ 官方原生内置脚本引擎（替代早期 Lua，原生绑定 `ubus`、`uci`、`rtnl` 与系统调用）。无需安装任何第三方解释器，以百 KB 级常驻内存承载 CGI 鉴权网关、4 秒级网口遥测与日流量汇总、宽带/局域网/端口转发配置及代理控制。 |
+| **`ucode`（`.uc`）** | `openwrt/ucode/*.uc`<br/>`openwrt/ucode/proxy/*.uc`<br/>`tests/openwrt/*.uc` | OpenWrt 路由器 | 是（源码直装，约数十 KB） | OpenWrt 22.03+ 官方原生内置脚本引擎（替代早期 Lua，原生绑定 `ubus`、`uci`、`rtnl` 与系统调用）。无需安装任何第三方解释器，以百 KB 级常驻内存承载 CGI 鉴权网关、4 秒级网口遥测与日流量汇总、宽带/局域网/端口转发配置及模块化代理编排（`proxy/{library,config,controller}.uc` + `proxy.uc`）。 |
 | **POSIX Shell（`.sh`）** | `openwrt/rootfs/`<br/>`builder/imagebuilder.sh` | 路由器 BusyBox `ash` / 离线构建容器 | `openwrt/rootfs/` 下的脚本进入固件 | 路由器侧使用兼容 BusyBox `ash` 的标准 POSIX Shell 编写 `procd` 守护服务（`init.d`）、首次启动网络初始化（`uci-defaults`）与 `nftables` 透明代理策略路由挂载/卸载（`tproxy.sh`）；`imagebuilder.sh` 仅在离线 Docker 容器内组装固件镜像。 |
 | **Go（`.go`）** | `builder/speedtest.go`<br/>`tests/build/singbox/` | **仅构建期交叉编译**（编译产物运行于路由器） | `.go` 源码不进固件；编译合入 `/usr/bin/sing-box` | **并非独立 Go 后端服务**，而是定制版 `sing-box-slim` 内核的源码补丁模块（详见第三节）。 |
 | **Python 3（`.py`）** | `build.py`<br/>`builder/*.py`<br/>`tests/build/`、`tests/openwrt/` | 开发机（WSL2 / macOS）与远端 Linux 构建机 | **否（绝不进入固件）** | 工程唯一标准构建与校验入口：编排离线前端构建与测试、执行 16 MiB Flash 分区边界（保护 `Bootloader`、`Config`、`Factory` 无线校准分区）与 SquashFS 校验、调度 `sing-box-slim` 离线交叉编译，并通过 SSH 执行实机文件 SHA-256 审计与原子热同步。 |

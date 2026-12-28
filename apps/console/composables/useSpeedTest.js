@@ -1,4 +1,5 @@
 import { computed, onScopeDispose, reactive, ref, watch } from 'vue'
+import { FirmwareSessionExpired } from '@/api/client.js'
 import { runSpeedTest } from '@/api/speedtest.js'
 import { runNodeSpeed } from '@/api/nodeSpeed.js'
 import { useDashboard } from '@/stores/dashboard.js'
@@ -105,6 +106,10 @@ export function useSpeedTest(props) {
       }
       if (!signal.aborted) { row.completed = new Date().toLocaleTimeString('zh-CN', TIME_FORMAT) }
     } catch (error) {
+      if (error instanceof FirmwareSessionExpired) {
+        props.monitor?.onSessionExpired?.()
+        return
+      }
       if (!signal.aborted) { row.error = error.message }
     } finally {
       row.cancelled = signal.aborted

@@ -1,9 +1,8 @@
-import { firmwareRequest, FORBIDDEN, TELEMETRY_ACCEPT, UNAUTHORIZED } from './firmware.js'
-import { FirmwareSessionExpired } from './monitor.js'
+import { cgiFetch, DEVICE_CGI_ROOT, FirmwareSessionExpired, FORBIDDEN, UNAUTHORIZED } from './client.js'
+import { firmwareRequest } from './firmware.js'
 
 const firmware = import.meta.env?.MODE === 'firmware'
-const DEVICE_ENDPOINT = './cgi-bin/telemetry/logs'
-const HEADERS = { Accept: TELEMETRY_ACCEPT }
+const DEVICE_ENDPOINT = DEVICE_CGI_ROOT + 'logs'
 const DEFAULT_LINES = 250
 
 /**
@@ -15,14 +14,8 @@ export async function readSystemLogs(source = 'syslog', signal) {
   const query = `?source=${encodeURIComponent(source)}&lines=${DEFAULT_LINES}`
   const response = firmware
     ? await firmwareRequest('logs', { signal, query })
-    : await fetch(DEVICE_ENDPOINT + query, {
-      signal,
-      headers: HEADERS,
-      cache: 'no-store',
-      mode: 'same-origin',
-      redirect: 'error'
-    })
-  if (firmware && [UNAUTHORIZED, FORBIDDEN].includes(response.status)) {
+    : await cgiFetch(DEVICE_ENDPOINT + query, { signal })
+  if (firmware && (response.status === UNAUTHORIZED || response.status === FORBIDDEN)) {
     throw new FirmwareSessionExpired()
   }
   if (!response.ok) {

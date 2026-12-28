@@ -6,7 +6,7 @@ import TrafficView from './TrafficView.vue'
 import DiagnosticsView from './DiagnosticsView.vue'
 import SystemView from './SystemView.vue'
 
-const deviceOnly = import.meta.env?.MODE === 'firmware' || import.meta.env?.MODE === 'device'
+const deviceOnly = import.meta.env.MODE === 'firmware' || import.meta.env.MODE === 'device'
 export const previewViews = Object.freeze(deviceOnly
   ? { [Page.PROXY]: ProxyView }
   : {

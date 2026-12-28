@@ -1,4 +1,5 @@
 import { computed, reactive, onMounted, onScopeDispose } from 'vue'
+import { FirmwareSessionExpired } from '@/api/client.js'
 import { profileId } from '@/api/requestId.js'
 import { controlProxy, proxyError } from '@/api/proxy.js'
 import { fetchSubscription, readSubscriptions, writeSubscriptions } from '@/api/subscriptions.js'
@@ -6,10 +7,18 @@ import { createProxyQueue, JobState } from './proxyQueue.js'
 import { makeProfile } from '@/domain/proxy/profiles.js'
 import { Panel } from '@/domain/dashboard.js'
 
-export function createSubscriptions(state, log) {
+export function createSubscriptions(state, log, onSessionExpired = null) {
   const persistent = state.canFetchSubscriptions
   let disposed = false
   onScopeDispose(()=>{ disposed = true })
+
+  function handleExpired(error) {
+    if (error instanceof FirmwareSessionExpired) {
+      onSessionExpired?.()
+      return true
+    }
+    return false
+  }
   let revision = 0
   let addresses = {}
   const library = reactive({ ready: !persistent, loading: persistent, saving: false, error: '', updateError: {} })
@@ -70,7 +79,8 @@ export function createSubscriptions(state, log) {
       apply(result)
       revision = result.revision
       library.ready = true
-    } catch {
+    } catch (error) {
+      if (handleExpired(error)) { return }
       library.error = '无法读取路由器订阅，请重试。'
     } finally {
       library.loading = false
@@ -86,9 +96,14 @@ export function createSubscriptions(state, log) {
       const next = { revision, profiles, currentId, addresses: nextAddresses }
       const payload = extraPayload ? { ...next, ...extraPayload } : next
       if (persistent) {
-        const saved = await writeSubscriptions(payload)
-        revision = saved.revision
-        next.proxy = saved.proxy
+        try {
+          const saved = await writeSubscriptions(payload)
+          revision = saved.revision
+          next.proxy = saved.proxy
+        } catch (error) {
+          handleExpired(error)
+          throw error
+        }
       }
       apply(next)
     } finally {
@@ -115,6 +130,7 @@ export function createSubscriptions(state, log) {
       await commit(state.profiles,item.id)
       log('已切换订阅 · ' + item.name)
     } catch (error) {
+      if (handleExpired(error)) { return }
       library.error = error.message
     }
   }
@@ -138,6 +154,7 @@ export function createSubscriptions(state, log) {
       }
       state.panel = null
     } catch (error) {
+      if (handleExpired(error)) { return }
       library.error = error.message
       log(error.message)
     } finally {
@@ -183,6 +200,7 @@ export function createSubscriptions(state, log) {
       try {
         syncProxy(await controlProxy({action:'start',profileId:item.id,nodeId:item.selected}))
       } catch (reason) {
+        if (handleExpired(reason)) { return }
         library.error = '订阅已保存，代理未切换。'+reason.message
         return
       } finally { proxyRuntime.busy = null }
@@ -194,9 +212,14 @@ export function createSubscriptions(state, log) {
     if (!editing.value) { return }
     const id = state.editId
     if (proxyRuntime.available && proxyRuntime.running && proxyRuntime.profileId === id) {
-      const result = await controlProxy({action:'stop'})
-      syncProxy(result)
-      if (result.running || result.tproxy) { throw new Error('代理仍在运行，未删除订阅。') }
+      try {
+        const result = await controlProxy({action:'stop'})
+        syncProxy(result)
+        if (result.running || result.tproxy) { throw new Error('代理仍在运行，未删除订阅。') }
+      } catch (error) {
+        handleExpired(error)
+        throw error
+      }
     }
     const next = state.profiles.filter(item => item.id !== id)
     const nextAddresses = { ...addresses }
@@ -225,6 +248,7 @@ export function createSubscriptions(state, log) {
           syncProxy(await controlProxy({action:'start',profileId:id,nodeId:updated.selected}))
         }
       } catch (error) {
+        if (handleExpired(error)) { return }
         library.updateError[id] = error.message
       }
     })
@@ -247,6 +271,7 @@ export function createSubscriptions(state, log) {
       if (!stopping && !result.running) { throw new Error('代理未启动，请检查状态。') }
       log(stopping ? '代理服务已停止' : '代理服务已开启 · ' + (result.selectedNodeName ?? profile.value.name))
     } catch (error) {
+      if (handleExpired(error)) { return }
       proxyRuntime.error = error.message
       log(error.message)
     } finally {
@@ -262,7 +287,10 @@ export function createSubscriptions(state, log) {
       syncProxy(result)
       if (result.probing) { throw new Error('测速进程仍在运行，请刷新核对。') }
       log('已释放测速进程')
-    } catch (error) { log(error.message) }
+    } catch (error) {
+      if (handleExpired(error)) { return }
+      log(error.message)
+    }
     finally { proxyRuntime.busy = null }
   }
 
@@ -312,6 +340,7 @@ export function createSubscriptions(state, log) {
       }
       log(success ? '延迟测试完成 · '+success+' 个节点可用' : '延迟测试完成 · 节点响应超时')
     } catch (error) {
+      if (handleExpired(error)) { return }
       log(error.message)
     } finally {
       proxyRuntime.busy = null

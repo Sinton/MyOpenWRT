@@ -57,6 +57,7 @@ apply_rules() {
 
 	modprobe nft_tproxy 2>/dev/null || true
 	modprobe nft_socket 2>/dev/null || true
+	modprobe nft_fib_ipv4 2>/dev/null || true
 
 	clear_rules
 
@@ -89,6 +90,7 @@ apply_rules() {
 		chain divert {
 			type filter hook prerouting priority mangle - 150; policy accept;
 			iifname != "$LAN_IFACE" return
+			ct status dnat return
 			meta nfproto ipv4 meta l4proto { tcp, udp } socket transparent 1 counter meta mark set $FWMARK accept
 		}
 
@@ -96,10 +98,12 @@ apply_rules() {
 			type filter hook prerouting priority mangle; policy accept;
 			meta mark $ROUTING_MARK return
 			iifname != "$LAN_IFACE" return
+			ct status dnat return
 			ip daddr { 224.0.0.0/4, 255.255.255.255 } return
 			ip protocol udp udp dport 53 counter tproxy ip to 127.0.0.1:$TPROXY_PORT meta mark set $FWMARK accept
 			ip protocol tcp tcp dport 53 counter tproxy ip to 127.0.0.1:$TPROXY_PORT meta mark set $FWMARK accept
 			ip daddr @bypass_v4 return
+			fib daddr type local return
 			ip protocol { tcp, udp } counter tproxy ip to 127.0.0.1:$TPROXY_PORT meta mark set $FWMARK accept
 		}
 	}

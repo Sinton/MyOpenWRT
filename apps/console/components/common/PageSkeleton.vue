@@ -242,25 +242,36 @@ const SUBSCRIPTION_ITEMS = [1, 2]
       <Card>
         <div class="row sk-head" aria-hidden="true">
           <span class="sk-bone sk-title"/>
+          <span class="sk-bone sk-link"/>
         </div>
         <span class="sk-bone sk-segmented" aria-hidden="true"/>
         <Skeleton variant="form" :rows="2" :animated="animated" label="正在加载 DNS 设置"/>
       </Card>
-      <div class="stack">
-        <Card>
-          <div class="row sk-head" aria-hidden="true">
-            <span class="sk-bone sk-title"/>
-            <span class="sk-bone sk-link"/>
-          </div>
-          <Skeleton variant="card" headless :rows="5" :animated="animated" label="正在加载 DNS 与 IPv6"/>
-        </Card>
-        <Card>
-          <div class="row sk-head" aria-hidden="true">
-            <span class="sk-bone sk-title-sm"/>
-          </div>
-          <Skeleton variant="card" headless :rows="3" :animated="animated" label="正在加载解析与路由"/>
-        </Card>
-      </div>
+      <Card>
+        <div class="row sk-head" aria-hidden="true">
+          <span class="sk-bone sk-title"/>
+          <span class="sk-bone sk-link"/>
+        </div>
+        <Skeleton variant="card" headless :rows="5" :animated="animated" label="正在加载 DNS 与 IPv6"/>
+      </Card>
+      <Card>
+        <div class="row sk-head" aria-hidden="true">
+          <span class="sk-bone sk-title"/>
+        </div>
+        <Skeleton variant="table" :rows="3" :animated="animated" label="正在加载自定义域名解析"/>
+      </Card>
+      <Card>
+        <div class="row sk-head" aria-hidden="true">
+          <span class="sk-bone sk-title"/>
+        </div>
+        <Skeleton variant="form" :rows="2" :animated="animated" label="正在加载域名添加表单"/>
+      </Card>
+      <Card class="sk-full">
+        <div class="row sk-head" aria-hidden="true">
+          <span class="sk-bone sk-title-sm"/>
+        </div>
+        <Skeleton variant="card" headless :rows="4" :animated="animated" label="正在加载解析与路由"/>
+      </Card>
     </div>
 
     <div v-else-if="page===Page.NETWORK && networkTab===NetworkTab.FORWARDS" class="equal sk-start">

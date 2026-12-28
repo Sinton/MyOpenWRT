@@ -10,6 +10,11 @@ const savedMessages = {
   [AdminAction.WIRELESS]:'无线配置已保存，稍后刷新查看接入点状态',
   [AdminAction.SERVICE]:'已提交服务操作，请刷新核对运行状态'
 }
+const DOMAIN_DNS_ACTIONS = new Set([
+  DnsAction.DOMAIN_ADD,
+  DnsAction.DOMAIN_EDIT,
+  DnsAction.DOMAIN_REMOVE
+])
 const READ_TIMEOUT = 12000
 function valid(page,data) {
   if (page===AdminPage.SETTINGS) {
@@ -17,6 +22,7 @@ function valid(page,data) {
   }
   if (page===AdminPage.NETWORK) {
     return data?.lan?.address && data.pool && data.revision && Array.isArray(data.hosts) &&
+      (data.domains===undefined || Array.isArray(data.domains)) &&
       (data.leases===null || Array.isArray(data.leases)) && (data.radios===null || Array.isArray(data.radios))
   }
   if (page===AdminPage.SYSTEM) { return data?.username && typeof data.writable==='boolean' }
@@ -73,8 +79,15 @@ export function useManagement(page,monitor,notify) {
         if (disposed) { return false }
         output.value = {...result,target:payload.target,tool:payload.tool}
       } else if (!disposed) {
-        const flush = action===AdminAction.DNS && payload.action===DnsAction.FLUSH
-        notify(flush ? '已发送 DNS 缓存清理请求':savedMessages[action])
+        let toastText = savedMessages[action]
+        if (action===AdminAction.DNS) {
+          if (payload.action===DnsAction.FLUSH) {
+            toastText = '已发送 DNS 缓存清理请求'
+          } else if (DOMAIN_DNS_ACTIONS.has(payload.action)) {
+            toastText = '自定义域名解析已保存'
+          }
+        }
+        notify(toastText)
         busy.value = false
         await read()
       }

@@ -4,6 +4,7 @@ import { ActionBar, Alert, Button, Card, Feedback, FormItem, Input, Modal, Setti
 import { AdminAction, LeaseAction, NetworkTab, clients, endHost, normalizeMac, reservationDraft, validLease, leaseHelp, poolError, reservationError, subnet } from '@/domain/network/management.js'
 import { Page } from '@/domain/dashboard.js'
 import { useDashboard } from '@/stores/dashboard.js'
+import DnsDomains from './DnsDomains.vue'
 import DnsSettings from './DnsSettings.vue'
 import LanAddress from './LanAddress.vue'
 import PortForwards from './PortForwards.vue'
@@ -40,7 +41,7 @@ async function prepareLease(row,edit=false) {
 }
 const leaseFields = [['name','主机名','可选'],['ip','IP 地址',prefix+'XXX'],['mac','MAC 地址','XX:XX:XX:XX:XX:XX']]
 const links = [['LAN 地址与接口','network/network'],['DHCP 服务器','network/dhcp'],['端口转发','network/firewall/forwards'],['流量分载','network/firewall/zones']]
-const dnsLinks = [['DNS 转发','network/dns'],['IPv6 接口','network/network'],['静态路由','network/routes']]
+const dnsLinks = [['DNS 转发','network/dns'],['主机名映射','network/dhcp'],['IPv6 接口','network/network'],['静态路由','network/routes']]
 const wireless = [['无线设置','network/wireless'],['信道分析','status/channel_analysis'],['无线统计','status/realtime/wireless']]
 const dirty = computed(()=>Object.keys(initial).some(key=>pool[key]!==initial[key]))
 const leaseError = computed(()=>validLease(pool.leasetime) ? '' : leaseHelp)
@@ -140,7 +141,7 @@ async function apply() {
   </div>
   <div v-else-if="tab===NetworkTab.DNS" class="equal">
     <DnsSettings v-if="network.resolver" :network="network" :submit="submit" :busy="busy"/>
-    <div class="stack">
+    <Card v-else title="DNS 转发"><Feedback>当前 DNS 配置请在 LuCI 管理。</Feedback></Card>
     <Card title="DNS 与 IPv6">
       <template #actions><Button variant="link" @click="navigate(Page.WAN)">配置上游 DNS</Button></template>
       <SettingRow label="WAN DNS" :value="network.dns.join(' · ') || '未获取'"/>
@@ -149,9 +150,8 @@ async function apply() {
       <SettingRow label="DHCPv6" :value="mode[network.pool.v6] || network.pool.v6"/>
       <SettingRow label="路由通告" :value="mode[network.pool.ra] || network.pool.ra"/>
     </Card>
-    <AdminLinks title="解析与路由" :items="dnsLinks" :luci="luci"/>
-    </div>
-    <Card v-if="network.resolver===null"><Feedback>当前 DNS 配置请在 LuCI 管理。</Feedback></Card>
+    <DnsDomains :network="network" :submit="submit" :busy="busy"/>
+    <AdminLinks class="full" title="解析与路由" :items="dnsLinks" :luci="luci"/>
   </div>
   <template v-else-if="tab===NetworkTab.FORWARDS">
     <PortForwards :reviewing="reviewing" v-if="network.settings?.supported" :settings="network.settings" :devices="clients(network)" :luci="luci"

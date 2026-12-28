@@ -198,6 +198,13 @@ export interface PortForwardRule {
   enabled: boolean
 }
 
+export interface CustomDomainRecord {
+  id: string
+  name: string
+  ip: string
+  simple: boolean
+}
+
 export interface ParsedHashRoute {
   page: string
   logTab?: string

@@ -1,4 +1,4 @@
-import { resolver, dns_plan, flush_dns, mark_neighbors, internet_status, probe_host } from './operations.uc';
+import { resolver, dns_plan, flush_dns, domains, domain_plan, mark_neighbors, internet_status, probe_host } from './operations.uc';
 import { configure, finish_trial, lan_trial, settings_view, valid_lease } from './configuration.uc';
 import { discover_ports } from './ports.uc';
 import { open, readfile, stat, popen, glob, realpath } from 'fs';
@@ -309,7 +309,26 @@ function apply_dns(bus,session,data,directory) {
 	if (!dns_rights(bus,session)) { return fail('forbidden',DENIED); }
 	if (stat(directory + '/wan-trial.json')) { return fail('uci_busy',BUSY); }
 	if (data.revision !== revision()) { return fail('stale_config',BUSY); }
-	let current = resolver(rpc(bus,'uci','get',{config:'dhcp'}).values);
+	let dhcp_cfg = rpc(bus,'uci','get',{config:'dhcp'}).values;
+	if (index(['domain_add','domain_edit','domain_remove'], data.action) >= 0) {
+		let domain_changes = domain_plan(dhcp_cfg, data);
+		if (!domain_changes) { return fail('invalid_domain', BAD); }
+		if (!length(domain_changes)) { return fail('unchanged', BUSY); }
+		let target_name = type(data.name) == 'string' ? lc(trim(data.name)) : '';
+		let target_ip = type(data.ip) == 'string' ? trim(data.ip) : '';
+		return apply_changes(bus, { ubus_rpc_session: session.ubus_rpc_session }, 'dhcp', domain_changes, (updated) => {
+			if (data.action == 'domain_remove') {
+				if (updated[data.id]) { die('domain_delete_failed'); }
+			} else {
+				let matched = filter(domains(updated), row =>
+					lc(row.name) == target_name && row.ip == target_ip &&
+					(data.action != 'domain_edit' || row.id == data.id)
+				);
+				if (!length(matched)) { die('domain_save_failed'); }
+			}
+		});
+	}
+	let current = resolver(dhcp_cfg);
 	if (!current) { return fail('invalid_dns',BAD); }
 	if (data.action === 'flush') {
 		if (!permission(bus,session,'rc','init')) { return fail('forbidden',DENIED); }
@@ -353,7 +372,7 @@ function network(bus, session, directory) {
 	return answer(OK, {
 		lan, writable, revision: version, settings:settings_view(bus,session,settings_context(bus,lan),directory), pool: { start: pool.start, limit: pool.limit, leasetime: pool.leasetime,
 			enabled: pool.ignore != '1' && pool.dhcpv4 != 'disabled', v6: pool.dhcpv6 ?? 'disabled', ra: pool.ra ?? 'disabled' },
-		hosts: hosts(dhcp), leases: leases(), neighbors:mark_neighbors(lan.device,neighbors(lan.device)), resolver:dns_view(bus,session,dhcp), macs:wired_macs(bus), radios: radios(bus, wifi, wireless_writable),
+		hosts: hosts(dhcp), domains: domains(dhcp), domainsWritable: dns_rights(bus,session), leases: leases(), neighbors:mark_neighbors(lan.device,neighbors(lan.device)), resolver:dns_view(bus,session,dhcp), macs:wired_macs(bus), radios: radios(bus, wifi, wireless_writable),
 		adminPasswordSet:first_setup() === false,
 		dns: [...(wan?.['dns-server'] ?? []), ...(v6?.['dns-server'] ?? [])],
 		offload: firewall ? { software: firewall.flow_offloading == '1', hardware: firewall.flow_offloading_hw == '1' } : null

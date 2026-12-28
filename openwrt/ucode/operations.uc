@@ -2,10 +2,12 @@ import { popen, stat } from 'fs';
 
 const MAX_UPSTREAMS = 2;
 const MAX_CACHE = 4096;
+const MAX_DOMAINS = 128;
 const DEFAULT_CACHE = '150';
 const RESOLVER = '/tmp/resolv.conf.d/resolv.conf.auto';
 const PROBE_HOST = 'openwrt.org';
 const REACHABLE = 'REACHABLE';
+const DOMAIN_LABEL = /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/;
 
 function valid_server(value) {
 	if (type(value) != 'string' || index(value,'\x00') >= 0 ||
@@ -57,6 +59,58 @@ export function flush_dns(bus,section) {
 	// OpenWrt's dnsmasq reload_service sends SIGHUP after refreshing the configuration.
 	let result = bus.call('rc','init',{name:'dnsmasq',action:'reload'});
 	return bus.error() == null && (result == null || result === 0);
+}
+
+export function valid_domain_name(value) {
+	if (type(value) != 'string' || index(value, '\x00') >= 0) { return false; }
+	let length_val = length(value);
+	if (length_val < 1 || length_val > 253 || value !== lc(trim(value))) { return false; }
+	if (match(value, /^[0-9.]+$/)) { return false; }
+	for (let label in split(value, '.')) {
+		if (match(label, DOMAIN_LABEL)?.[0] !== label) { return false; }
+	}
+	return true;
+}
+
+export function domains(cfg) {
+	let rows = [];
+	for (let key in keys(cfg ?? {})) {
+		let item = cfg[key];
+		if (item?.['.type'] != 'domain') { continue; }
+		let name = type(item.name) == 'string' ? item.name : '';
+		let ip = type(item.ip) == 'string' ? item.ip : '';
+		let extra = filter(keys(item), k => substr(k, 0, 1) != '.' && k != 'name' && k != 'ip');
+		let simple = !length(extra) && valid_domain_name(lc(name)) && valid_server(ip);
+		push(rows, { id: key, name, ip, simple });
+	}
+	return rows;
+}
+
+export function domain_plan(cfg, data) {
+	if (type(data) != 'object') { return null; }
+	let entries = domains(cfg);
+	if (data.action == 'domain_remove') {
+		let target = filter(entries, row => row.id === data.id && row.simple)?.[0];
+		if (!target) { return null; }
+		return [{ method: 'delete', args: { section: target.id } }];
+	}
+	let edit = data.action == 'domain_edit';
+	if (!edit && data.action != 'domain_add') { return null; }
+	let current = edit ? filter(entries, row => row.id === data.id && row.simple)?.[0] : null;
+	if (edit && !current) { return null; }
+	if (!edit && length(entries) >= MAX_DOMAINS) { return null; }
+	let name = type(data.name) == 'string' ? lc(trim(data.name)) : '';
+	let ip = type(data.ip) == 'string' ? trim(data.ip) : '';
+	if (!valid_domain_name(name) || !valid_server(ip)) { return null; }
+	for (let entry in entries) {
+		if (edit && entry.id === current.id) { continue; }
+		if (lc(entry.name) === name) { return null; }
+	}
+	if (edit) {
+		if (lc(current.name) === name && current.ip === ip) { return []; }
+		return [{ method: 'set', args: { section: current.id, values: { name, ip } } }];
+	}
+	return [{ method: 'add', args: { type: 'domain', values: { name, ip } } }];
 }
 
 export function reachable_neighbors(text) {

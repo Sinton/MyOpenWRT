@@ -6,7 +6,8 @@ import { handle_admin, wired_macs } from '../../usr/lib/myopenwrt/admin.uc';
 import { handle_wan } from '../../usr/lib/myopenwrt/wan.uc';
 import { timestamp } from '../../usr/lib/myopenwrt/history.uc';
 import {
-	fetch_remote_subscription, handle_proxy_request, proxy_status, read_library, save_library
+	fetch_remote_subscription, handle_proxy_request, proxy_status, read_library, save_library,
+	sync_active_proxy_dns
 } from '../../usr/lib/myopenwrt/proxy.uc';
 
 const ACCEPT = 'application/vnd.myopenwrt.telemetry+json';
@@ -352,6 +353,14 @@ function firmware() {
 			return;
 		}
 		let result = handle_admin(bus, session, route, body);
+		if (route == '/admin/dns' && result.status == '200 OK' &&
+		    index(['domain_add', 'domain_edit', 'domain_remove'], body?.action) >= 0) {
+			try {
+				sync_active_proxy_dns();
+			} catch (e) {
+				system('logger -t myopenwrt -p daemon.warn "event=sync_proxy_dns_failed" >/dev/null 2>&1');
+			}
+		}
 		if (route == '/admin/password' && result.status == '200 OK') {
 			reply(result.status, result.body, '');
 		} else {

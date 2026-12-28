@@ -6,6 +6,39 @@ export const DIRECT_TAG = 'direct';
 export const CN_TAG = 'geoip-cn';
 
 const DEFAULT_IDLE_TIMEOUT = 1800;
+const UCI_DOMAIN_LABEL_RE = /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/;
+
+function valid_uci_domain(raw) {
+	if (type(raw) != 'string' || !length(raw) || length(raw) > 253) { return false; }
+	if (match(raw, /^[0-9.]+$/)) { return false; }
+	for (let part in split(raw, '.')) {
+		if (match(part, UCI_DOMAIN_LABEL_RE)?.[0] !== part) { return false; }
+	}
+	return true;
+}
+
+export function parse_dhcp_domains(uci_text) {
+	if (type(uci_text) != 'string' || !length(uci_text)) { return []; }
+	let in_domain = false;
+	let seen = {};
+	for (let line in split(uci_text, '\n')) {
+		let clean = trim(line);
+		if (!length(clean) || substr(clean, 0, 1) == '#') { continue; }
+		let sec = match(clean, /^config[[:space:]]+([A-Za-z0-9_-]+)([[:space:]]|$)/);
+		if (sec) {
+			in_domain = (sec[1] == 'domain');
+			continue;
+		}
+		if (!in_domain) { continue; }
+		let opt = match(clean, /^option[[:space:]]+name[[:space:]]+('([^']+)'|"([^"]+)"|([^[:space:]#]+))/);
+		if (!opt) { continue; }
+		let val = lc(trim(opt[2] ?? opt[3] ?? opt[4] ?? ''));
+		if (valid_uci_domain(val)) {
+			seen[val] = true;
+		}
+	}
+	return sort(keys(seen));
+}
 
 export function shell_quote(value) {
 	return "'" + replace(value ?? '', "'", "'\\''") + "'";
@@ -109,7 +142,7 @@ function prune_group_outbounds(groups, route_rules, final_outbound) {
 	return pruned;
 }
 
-export function render_singbox_config(bundle, selected_node_id, ctrl_port, secret, probe_only, cn_path) {
+export function render_singbox_config(bundle, selected_node_id, ctrl_port, secret, probe_only, cn_path, local_domains) {
 	let node_ids = sort(keys(bundle.nodeMap));
 	if (selected_node_id && !bundle.nodeMap[selected_node_id]) { die('unsupported_node'); }
 	let chosen_id = selected_node_id ?? node_ids[0];
@@ -129,6 +162,17 @@ export function render_singbox_config(bundle, selected_node_id, ctrl_port, secre
 		...(bundle.routeRules ?? [])
 	];
 	let final_target = probe_only ? SELECTOR_TAG : (bundle.finalOutbound ?? SELECTOR_TAG);
+	let dns_rules = [];
+	if (!probe_only) {
+		dns_rules = (
+			type(bundle.dnsDirectRules) == 'array' && length(bundle.dnsDirectRules)
+				? [...bundle.dnsDirectRules]
+				: [{ domain_suffix: ['.cn', '.lan'], action: 'route', server: 'local-dns' }]
+		);
+		if (type(local_domains) == 'array' && length(local_domains) > 0) {
+			unshift(dns_rules, { domain: local_domains, action: 'route', server: 'local-dns' });
+		}
+	}
 	let cfg = {
 		log: { level: 'warn' },
 		inbounds: probe_only ? [] : [
@@ -146,11 +190,7 @@ export function render_singbox_config(bundle, selected_node_id, ctrl_port, secre
 				{ type: 'udp', tag: 'local-dns', server: '127.0.0.1', server_port: 53 },
 				...(probe_only ? [] : [{ type: 'tcp', tag: 'remote-dns', server: '8.8.8.8', server_port: 53, detour: SELECTOR_TAG }])
 			],
-			rules: probe_only ? [] : (
-				type(bundle.dnsDirectRules) == 'array' && length(bundle.dnsDirectRules)
-					? bundle.dnsDirectRules
-					: [{ domain_suffix: ['.cn', '.lan'], action: 'route', server: 'local-dns' }]
-			),
+			rules: dns_rules,
 			final: probe_only ? 'local-dns' : 'remote-dns'
 		},
 		route: {

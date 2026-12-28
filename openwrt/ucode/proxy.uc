@@ -3,8 +3,8 @@ import { chmod, readfile, stat, unlink, writefile } from 'fs';
 import { save_json } from './history.uc';
 import { clash_api_call, controller_batch, url_encode, wait_until } from './proxy/controller.uc';
 import {
-	MIXED_PORT, probe_bundle as build_probe_bundle, render_singbox_config, SELECTOR_TAG,
-	shell_quote, TPROXY_PORT, validate_bundle
+	MIXED_PORT, parse_dhcp_domains, probe_bundle as build_probe_bundle, render_singbox_config,
+	SELECTOR_TAG, shell_quote, TPROXY_PORT, validate_bundle
 } from './proxy/config.uc';
 import {
 	bundle_for_at, DEFAULT_TEST_URL, ensure_proxy_dirs, fetch_remote_subscription_at,
@@ -38,6 +38,11 @@ const SINGBOX_BIN = '/usr/bin/sing-box';
 const TPROXY_SCRIPT = '/usr/lib/myopenwrt/tproxy.sh';
 const INIT_SCRIPT = '/etc/init.d/myopenwrt-proxy';
 const CN_PATH = '/usr/share/myopenwrt/geoip-cn.srs';
+const DHCP_CONFIG_PATH = '/etc/config/dhcp';
+
+function local_domains() {
+	return parse_dhcp_domains(readfile(DHCP_CONFIG_PATH) ?? '');
+}
 
 const CTRL_PORT = 19090;
 const PROBE_CTRL_PORT = 19091;
@@ -184,7 +189,7 @@ export function prepare_boot_config() {
 	let secret = trim(readfile(SECRET_PATH) ?? '') || random_hex(16);
 	writefile(SECRET_PATH, secret + '\n');
 	chmod(SECRET_PATH, MODE_FILE_PRIVATE);
-	let built = render_singbox_config(bundle, state.selectedNodeId, CTRL_PORT, secret, false, CN_PATH);
+	let built = render_singbox_config(bundle, state.selectedNodeId, CTRL_PORT, secret, false, CN_PATH, local_domains());
 	if (!write_validated_config(ACTIVE_CONFIG, built.config)) { return false; }
 	state.selectedNodeId = built.selectedNodeId;
 	state.selectedNodeName = built.selectedNodeName;
@@ -224,7 +229,7 @@ function start_proxy(profile_id, node_id) {
 	stop_probe_daemon();
 	wait_singbox_stopped();
 	let secret = random_hex(16);
-	let built = render_singbox_config(bundle, node_id ?? profile.selected, CTRL_PORT, secret, false, CN_PATH);
+	let built = render_singbox_config(bundle, node_id ?? profile.selected, CTRL_PORT, secret, false, CN_PATH, local_domains());
 	if (!write_validated_config(ACTIVE_CONFIG, built.config)) {
 		save_json(PROXY_STATE_PATH, { enabled: false, profileId: pid, error: 'core_start_failed' });
 		chmod(PROXY_STATE_PATH, MODE_FILE_PRIVATE);
@@ -426,6 +431,12 @@ function node_speed(body, session) {
 	}
 	if (job.data.status != 'running' || cmd.action == 'cancel') { end_speed(session); }
 	return { status: '200 OK', body: sprintf('%J', job.data) };
+}
+
+export function sync_active_proxy_dns() {
+	let st = proxy_status();
+	if (!st.running || !st.profileId) { return true; }
+	return start_proxy(st.profileId, st.selectedNodeId)?.status == '200 OK';
 }
 
 export function handle_proxy_request(body) {

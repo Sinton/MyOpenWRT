@@ -9,6 +9,7 @@
 ![sing-box 1.13.21-slim](https://img.shields.io/badge/sing--box-1.13.21--slim-18181B?style=flat-square&logo=go&logoColor=00ADD8)
 ![Builder Python 3.11+](https://img.shields.io/badge/Builder-Python_3.11%2B-3776AB?style=flat-square&logo=python&logoColor=white)
 ![Hardware MT7621 · 16 MiB Flash](https://img.shields.io/badge/Hardware-MT7621_%C2%B7_16_MiB_Flash-334155?style=flat-square)
+[![License MIT](https://img.shields.io/badge/License-MIT-10B981?style=flat-square)](LICENSE)
 
 面向 OpenWrt `25.12.7` 嵌入式路由器的现代化轻量原生管理控制台、离线交互展示站点与独立 `@myopenwrt/ui` 设计系统工程（基准适配设备：小米路由器 4A 千兆非 V2 版，**16 MiB NOR Flash / 128 MiB RAM**）。
 
@@ -99,3 +100,7 @@ python3 build.py firmware-input
 - **接口契约**：[路由器 CGI 网关接口与存储契约](docs/api/cgi-gateway.md)
 - **开发与运维**：[本地开发、测试与接手指南](docs/guides/development.md) · [构建与验收固件候选](docs/guides/firmware-candidate.md) · [内存系统试验指南](docs/guides/device-lab.md)
 - **工程规范**：[设计语言与组件规范](docs/standards/design-system.md) · [Git 提交信息规范](docs/standards/git-commit-rule.md)
+
+## 开源协议
+
+本项目采用 [MIT License](LICENSE) 开源协议发布。

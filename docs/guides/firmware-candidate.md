@@ -57,9 +57,9 @@ python3 build.py firmware-sync-ui "${router[@]}" && python3 build.py firmware-au
 
 - **系统管理** 使用原生 OpenWrt 账号。root 可在「账号与安全」首次设置或修改密码。新密码不可为空白，禁止控制字符、反斜杠和会被 LuCI 的 echo 命令解释为选项的值。建议使用独立的长密码。修改会影响 LuCI 和 SSH 密码登录，现有 MyOpenWRT 管理员会话需重新登录。默认 HTTP 缺少传输加密，只在可信的隔离有线环境或可信的 HTTPS 连接中输入凭据。内存系统重启后配置会丢失。
 - **网络设置** 在单个 /24 LAN 且 DHCPv4 已启用时可调整地址池起止地址和租期（2 分钟至 7 天，输入 2m～10080m 或 1h～168h，导入备份时同样校验），添加、编辑或删除简单静态租约。可从「局域网设备」选择绑定，核对预填的 IP 和 MAC 后再提交。DHCP 租约与同一 LAN 接口的 ARP 邻居记录按 IP、MAC 合并，两者都不能单独证明设备当前在线。DHCP 配置写入前校验版本，应用后回读核对。复杂租约和 DHCP 开关通过 LuCI 操作。
-- **局域网设备** 按设备名、IP 或 MAC 搜索，优先显示静态租约名称。仅当内核邻居表的 IP、MAC 同时匹配且状态为 REACHABLE 时标记「最近可达」。租约剩余时间为读取时的快照。可从设备记录创建或编辑普通绑定。BE 作为下游路由器时，BE 内网终端仍在 BE 后台管理。
+- **局域网设备** 按设备名、IP 或 MAC 搜索，优先显示静态租约名称。仅当内核邻居表的 IP、MAC 同时匹配且状态为 REACHABLE 时标记「最近可达」。租约剩余时间为读取时的快照。可从设备记录创建或编辑普通绑定。下级路由器采用路由模式接入时，其下属内网终端仍在该下级路由器后台管理。
 - **DNS 与 IPv6** 「配置上游 DNS」调整 WAN 接口参数。「DNS 转发」管理本机 dnsmasq，支持跟随系统或指定一至两个不同的 IPv4 服务器。指定服务器时不读取自动生成的上游列表，切回自动后移除自定义服务器。缓存容量为 0～4096 条，0 表示禁用缓存。清空缓存通过 rc.init 重载 dnsmasq，同时重新载入主机记录。多实例、分域转发及自定义解析文件等配置请在 LuCI 管理。网络备份不包含 DNS 转发配置。
-- **下游路由** 正式切换后由 BE 的 WAN 口通过 DHCP 接入 R4A。可使用 BE 的 WAN MAC 绑定 `192.168.88.2`，初始配置不预设绑定。BE 继续管理家庭网段及 Mesh。R4A 无线默认关闭。
+- **下游路由** 正式切换后可由下级路由器（或无线 Mesh 主节点）的 WAN 口通过 DHCP 接入 R4A LAN 口。可按需将下级路由器的 WAN MAC 绑定为固定地址（例如 `192.168.88.2`），初始配置不预设特定设备绑定。下级路由器可继续管理家庭无线网段及 Mesh 组网，R4A 本机无线默认关闭。
 - **设备地址** 在「网络设置 → 局域网」或「系统详情」核对 LAN 与 WAN 的当前 MAC 地址。「网络诊断」按物理端口显示系统报告的地址，LAN1 和 LAN2 可能相同。无线硬件按设备路径匹配，实际接入点的 BSSID 另外显示。未取到的地址不会从相邻地址推算。
 - **无线设置** 在「网络设置 → 无线」分别管理单一 LAN 接入点的频段。先设置管理员密码，再填写无线名称和独立密码。原来未加密的接入点启用时使用 WPA2 个人版，已有 WPA3 配置保留原加密模式。无线配置写入后重新读取核对再确认，实际接入点启动需要时间，稍后刷新检查。多个接入点、中继、混合网络或无法匹配硬件的配置由 LuCI 管理。
 - **服务管理** 在「系统管理 → 服务与存储」查看运行时间、内核、内存、存储及服务状态。服务列表按可用信息展示进程 ID 和开机启动状态。仅对后端允许的 dnsmasq 和 odhcpd 提供启动或重启，操作可能影响地址分配或 DNS 解析。SSH 和网页服务只读。
@@ -126,12 +126,12 @@ RAM 试验验证集成服务与应用重启恢复。最终镜像构建后的 Squ
 以下命令独立于正式候选构建。准备完整工作区、已通过 `python3 build.py build "${router[@]}"` 验证的管理页、已有构建镜像和同版本的 ImageBuilder 离线缓存。`@router` 的定义见[设备试验指南](device-lab.md)。Linux 上通过 `--firmware-store` 传入制品目录。本项目获准使用的 WSL2 测试环境可在 Windows 从根目录调用同一入口，通过 Ubuntu 的 Docker 使用既有镜像和挂载目录。构建容器断网运行，退出时移除。
 
 ```bash
-python3 build.py proxy-prepare --firmware-store /mnt/h/R4A-OpenWrt --core sing-box-slim
-python3 build.py proxy-size --firmware-store /mnt/h/R4A-OpenWrt --core sing-box-slim
-python3 build.py proxy-candidate --firmware-store /mnt/h/R4A-OpenWrt
+python3 build.py proxy-prepare --firmware-store /path/to/r4a-artifacts --core sing-box-slim
+python3 build.py proxy-size --firmware-store /path/to/r4a-artifacts --core sing-box-slim
+python3 build.py proxy-candidate --firmware-store /path/to/r4a-artifacts
 python3 build.py proxy-lab "${router[@]}" --core sing-box-slim --reality-loopback
-python3 build.py proxy-prepare --firmware-store /mnt/h/R4A-OpenWrt
-python3 build.py proxy-size --firmware-store /mnt/h/R4A-OpenWrt
+python3 build.py proxy-prepare --firmware-store /path/to/r4a-artifacts
+python3 build.py proxy-size --firmware-store /path/to/r4a-artifacts
 python3 build.py proxy-lab "${router[@]}" --core sing-box --reality-loopback
 python3 build.py proxy-lab "${router[@]}" --core xray --reality-loopback
 python3 build.py proxy-lab "${router[@]}" --core mihomo

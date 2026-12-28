@@ -82,7 +82,7 @@
 
 Button、单行 Input、Search、Select、Dropdown 和 Segmented 使用 `control-size` 选择尺寸。small、middle、large 分别对应 `--control-small`、`--control-middle`、`--control-large`，高度为 28、35、44 px。省略时沿用各控件的原始尺寸。Button 的 `size` 仍表示图标大小。Segmented 的 inline 用于工具栏内取消上下留白。
 
-业务页面通过属性与插槽组合 UI 组件，页面样式只安排外层布局。节点名称、协议、延迟和测速状态由代理模块的 NodeOption 组合展示。日志摘要与详情由监控模块提供，Collapse 管理互斥展开和焦点，CollapseItem 复用 Disclosure 的按钮与内容区域。单独的表单分区直接使用 Disclosure，校验失败时由业务组件展开并聚焦首个错误字段。加载、无内容、读取失败使用 Feedback，持续性的局部消息使用 Alert，短时提示使用 Toast。
+业务页面通过属性与插槽组合 UI 组件，页面样式只安排外层布局。节点名称、协议、延迟和测速状态由代理模块的 NodeOption 组合展示。日志流与事件列表由监控模块以等宽终端行结合点击悬浮详情面板展示；通用互斥折叠面板由 Collapse 管理展开和焦点，CollapseItem 复用 Disclosure 的按钮与内容区域。单独的表单分区直接使用 Disclosure，校验失败时由业务组件展开并聚焦首个错误字段。加载、无内容、读取失败使用 Feedback，持续性的局部消息使用 Alert，短时提示使用 Toast。
 
 Modal 使用原生 dialog 的模态行为和 ::backdrop，浏览器负责限制焦点与阻止背景操作。侧栏与局部遮挡使用 Mask。两者共享 `--backdrop` 和 `--mask-blur`，不要在 Modal 外重复叠加遮罩。
 
@@ -98,7 +98,7 @@ Dropdown 只派发操作。Enter、空格或方向键展开，方向键、Home�
 
 - 互联网、路由器、BE 3600 Pro、有线局域网分别使用 InternetArt、RouterArt、MeshArt、WiredLanArt。图形内部使用实例唯一的 SVG 标识。
 - NetworkNode 组合图形、名称和说明。NetworkLink 独立表达物理连接，断开时用虚线和“未连接”，停用流光。WAN 逻辑状态由互联网下方的文字单独表示，不能通过网口建链推断互联网可达。
-- 预览展示计划中的 Mesh 网络。实机通过有效 DHCP 租约识别到下游 BE 3600 Pro（如 `MiWiFi-RN04`）时展示 BE 3600 Pro 双机套装图形，仅能确认有线网口状态时使用有线局域网图形，不可仅凭链路速率推断对端型号。
+- 预览模式展示 Mesh 组网拓扑示例。实机模式仅当有效 DHCP 租约明确匹配已知下游 Mesh 套装路由器型号特征（如小米 BE 3600 Pro 的 `MiWiFi-RN04` 标识）时才渲染对应双机套装图形；其他场景在确认有线网口建链时统一渲染通用的有线局域网图形，不可仅凭链路速率猜测对端硬件型号。
 - 首页、代理管理和更多功能使用同一应用状态。单独打开的功能预览使用独立会话。
 
 ## 验证

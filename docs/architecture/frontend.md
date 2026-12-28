@@ -1,15 +1,15 @@
 # MyOpenWRT 前端与工作区架构
 
-工程采用 `pnpm` 工作区（Workspace）顶层并列组织，将通用 UI 组件库、管理中台前端、OpenWrt 路由器服务端与固件构建工具清晰解耦。
+工程采用 `pnpm` 工作区（Workspace）顶层并列组织，将通用 UI 组件库、管理中台前端、OpenWrt 路由器服务端与固件构建工具清晰解耦。全栈多语言分工与三端运行边界详见[系统架构与多语言技术栈边界](overview.md)。
 
 ## 顶层目录与职责
 
 | 目录 | 负责内容 |
 | --- | --- |
-| `packages/ui/` | 独立 `@myopenwrt/ui` 组件库包：`src/` 存放设计变量（`tokens/`）与 33 个无业务依赖原子组件；`docs/` 存放 UI 组件库官方文档站源码 |
+| `packages/ui/` | 独立 `@myopenwrt/ui` 组件库包：`src/` 存放设计变量（`tokens/`）与无业务依赖的基础原子组件；`docs/` 存放 UI 组件库官方文档站源码 |
 | `apps/console/` | MyOpenWRT 管理中台前端：通过 `@myopenwrt/ui` 引入基础控件，单一 `index.html` + `main.js` 入口按构建模式编译为离线 Pro 样板站与实机固件管理页 |
 | `openwrt/` | OpenWrt 路由器原生运行代码：`ucode/` 存放 `gateway.uc` CGI 网关及采集、网络、宽带、代理模块；`rootfs/` 存放 `init.d`、`sysctl.d`、`tproxy.sh`、`rpcd` ACL 与 `geoip-cn.srs` |
-| `builder/` | 固件归档（`archive.py`）、16 MiB 分区与 SquashFS 校验（`layout.py`、`image_check.py`）、`sing-box-slim` 离线构建（`singbox_builder.py`）与实机 SSH 审计同步（`sync.py`） |
+| `builder/` | 固件归档（`archive.py`）、16 MiB 分区与 SquashFS 校验（`layout.py`、`image_check.py`）、`sing-box-slim` 离线交叉编译与节点测速控制器注入（`singbox_builder.py`、`speedtest.go`）及实机 SSH 审计同步（`sync.py`） |
 | `tests/` | 统一测试根目录，细分为 `ui/`、`frontend/`、`openwrt/`、`build/` 与 `support/` |
 | `dist/` | 统一构建输出目录（列入 `.gitignore`，不入版本库，可随时清空重建） |
 

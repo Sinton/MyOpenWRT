@@ -47,7 +47,7 @@
 | Alert | 持续展示行内消息。type 支持 info、success、warning、error，action 插槽可放重试操作 |
 | Disclosure | 单项展开。布尔 v-model、label、summary、disabled，header 插槽接收 expanded，默认插槽展示展开内容。支持回车或空格切换，Esc 收起并返回标题。收起时卸载内容，表单草稿由父组件保留 |
 | Collapse / CollapseItem | v-model 为当前展开项的字符串名称，空字符串表示全部收起。子项 name 在组内唯一，header 插槽接收 expanded。按回车或空格展开，focusActive() 将焦点移到展开项 |
-| Link | href 指定目标，external 在新标签页打开并设置 noopener noreferrer。variant 支持 link、primary、plain，icon 可关闭外链图标 |
+| Link | href 指定目标，external 在新标签页打开并设置 noopener noreferrer，label 提供无障碍名称。variant 支持 link、primary、plain、icon，icon 可关闭外链图标 |
 | StatusDot | tone 支持 neutral、positive、info、warning、danger。glow 为正常状态添加光晕。默认插槽放状态文字 |
 | SelectableItem | selected 控制选中状态，disabled 禁用操作，click 通知父组件。indicator 和 extra 插槽提供选中图标与补充内容。plain 用于业务自定义选中标记 |
 | Tooltip | label 为触发按钮名称，text 提供说明。支持悬停、点击、聚焦及 Esc 关闭 |

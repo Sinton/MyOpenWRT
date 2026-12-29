@@ -15,6 +15,7 @@ export const Protocol = Object.freeze({ PPP: 'PPPoE', AUTO: 'DHCP', STATIC: 'STA
 export const Scenario = Object.freeze({
   OK: '正常连接', SLOW: 'WAN 降至百兆', DOWN: '宽带断开', NODE: '代理节点超时'
 })
+export const GITHUB_REPO_URL = 'https://github.com/Sinton/MyOpenWRT'
 const GIT_HASH_RE = /^[0-9a-f]{6,40}$/i
 export const SHORT_GIT_HASH_LEN = 6
 export function normalizeGitHash(gitHash) {
@@ -23,6 +24,10 @@ export function normalizeGitHash(gitHash) {
 }
 export const appVersion = typeof __MYOPENWRT_VERSION__ === 'string' ? __MYOPENWRT_VERSION__ : '0.1.0-rc.1'
 export const appGitHash = typeof __MYOPENWRT_GIT_HASH__ === 'string' ? normalizeGitHash(__MYOPENWRT_GIT_HASH__) : ''
+export function githubCommitUrl(gitHash = appGitHash) {
+  const shortHash = normalizeGitHash(gitHash)
+  return shortHash ? `${GITHUB_REPO_URL}/commit/${shortHash}` : GITHUB_REPO_URL
+}
 export function formatAppVersion(version = appVersion, gitHash = appGitHash) {
   const shortHash = normalizeGitHash(gitHash)
   return shortHash ? `${version} (git commit: ${shortHash})` : version

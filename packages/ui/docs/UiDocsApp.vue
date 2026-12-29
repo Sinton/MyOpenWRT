@@ -3,7 +3,8 @@ import { ActionBar, Alert, Badge, Button, Card, CopyText, Collapse, CollapseItem
   Pagination, Popover, Progress, Search, Segmented, Select, SelectOption, SelectOptGroup, MenuItem, SettingRow, Statistic, Switch, Table, Tabs, Tag, Toast } from '@myopenwrt/ui'
 import tokens from '@myopenwrt/ui/tokens'
 import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
-import { device, Protocol, Scenario, portStatus, portNames } from '@/domain/dashboard.js'
+import { GITHUB_REPO_URL, device, Protocol, Scenario, portStatus, portNames } from '@/domain/dashboard.js'
+import GithubMark from '@/components/common/GithubMark.vue'
 import { previewNetwork, Peer } from '@/domain/network/topology.js'
 import { timeOptions } from '@/domain/traffic/filters.js'
 import NetworkTopology from '@/components/common/topology/NetworkTopology.vue'
@@ -137,6 +138,7 @@ function reset() {
       <div><small class="eyebrow">MYOPENWRT / UI</small><h1>设计语言与组件</h1></div>
       <div class="inline top-actions">
         <Button variant="link" icon="RefreshCw" :size="15" @click="reset">重置示例</Button>
+        <Link external variant="icon" label="GitHub 仓库" :href="GITHUB_REPO_URL"><GithubMark/></Link>
         <Button variant="icon" :icon="dark ? 'Sun':'Moon'" :label="dark ? '浅色模式':'深色模式'" @click="dark=!dark"/>
       </div>
     </div>

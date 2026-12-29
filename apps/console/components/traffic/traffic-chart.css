@@ -2,7 +2,7 @@
 .rates,.rates>div {display:flex;align-items:center}
 .rates {flex-wrap:wrap;gap:var(--space-2) clamp(var(--space-6),3vw,55px);margin:14px 0 22px}
 .rates>div {gap:6px;color:var(--muted);font-size:var(--text-label)}
-.rates strong {font-size:var(--text-display);color:var(--ink);font-weight:var(--weight-bold);letter-spacing:-.8px;margin-left:3px}
+.rates strong {font-size:var(--text-display);color:var(--ink);font-weight:var(--weight-bold);letter-spacing:-.6px;margin-left:3px;font-variant-numeric:tabular-nums}
 .traffic .down {--series:var(--accent);--tint:var(--wash)}
 .traffic .up {--series:var(--teal);--tint:var(--positive-soft)}
 .arrow {width:23px;height:23px;border-radius:50%;display:grid;place-items:center;color:var(--series);background:var(--tint)}
@@ -20,15 +20,9 @@
 .hint.flip {right:7px;left:auto}
 .dark .gridline {border-bottom-style:solid}
 .dark .arrow {background:none;border:1px solid currentColor}
-.dark .rates strong {font-size:28px;letter-spacing:-.6px;font-weight:var(--weight-medium)}
-.dark .rates>div {gap:var(--space-2)}
 @media(max-width:1240px){
   .rates {gap:18px}
   .rates strong {font-size:var(--text-value)}
-}
-@media(max-width:1180px){
-  .dark .rates strong {font-size:22px}
-  .dark .rates>div {gap:var(--space-1)}
 }
 @media(max-width:1080px){
   .rates>div {font-size:var(--text-caption);gap:var(--space-1)}
@@ -38,13 +32,12 @@
 @media(max-width:770px){
   .traffic {min-height:275px}
   .rates {gap:var(--space-6)}
-  .rates strong {font-size:24px}
+  .rates strong {font-size:var(--text-value)}
 }
 @media(max-width:560px){
   .rates {margin:14px 0 var(--space-5);justify-content:space-between;gap:var(--space-1)}
   .rates>div {gap:3px;font-size:var(--text-xs)}
   .rates strong {font-size:20px;margin-left:1px}
-  .dark .rates strong {font-size:19px}
   .arrow {height:18px;width:18px}
   .arrow svg {width:13px}
   .traffic {min-height:255px}

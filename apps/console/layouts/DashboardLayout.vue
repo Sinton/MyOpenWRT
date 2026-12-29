@@ -1,7 +1,8 @@
 <script setup>
 import { Button, Icon, Link, Mask, StatusDot, Tag, Toast } from '@myopenwrt/ui'
 import { ref, provide, computed, watch, watchEffect } from 'vue'
-import { Page, Panel, appGitHash, appVersion, device, portNames, ranges, routerDisplayNames } from '@/domain/dashboard.js'
+import { Page, Panel, GITHUB_REPO_URL, appGitHash, appVersion, device, githubCommitUrl, portNames, ranges, routerDisplayNames } from '@/domain/dashboard.js'
+import GithubMark from '@/components/common/GithubMark.vue'
 import { preferredPortName } from '@/domain/traffic/filters.js'
 import { dashboardKey, createDashboard } from '@/stores/dashboard.js'
 import DashboardDialogs from './DashboardDialogs.vue'
@@ -108,7 +109,7 @@ function closeMenu() {
         <strong>{{modelLabel}}</strong>
         <small v-if="firmware">{{firmware}}</small>
         <small class="side-version">MyOpenWRT {{appVersion}}</small>
-        <small v-if="appGitHash" class="side-commit">git commit: <code>{{appGitHash}}</code></small>
+        <small v-if="appGitHash" class="side-commit">git commit: <Link external variant="plain" :icon="false" class="commit-link" :label="'查看提交 '+appGitHash" :href="githubCommitUrl(appGitHash)"><code>{{appGitHash}}</code></Link></small>
       </div>
     </div>
   </aside>
@@ -120,6 +121,7 @@ function closeMenu() {
       <div class="tools">
         <span class="health" :class="{warn:monitor?.error || !monitor?.sample}"><StatusDot :tone="monitor?.error || !monitor?.sample ? 'warning' : 'positive'" glow>{{monitor?.status ?? '正在连接'}}</StatusDot></span>
         <span class="divider"/>
+        <Link external variant="icon" label="GitHub 仓库" :href="GITHUB_REPO_URL"><GithubMark/></Link>
         <Button variant="icon" :aria-label="state.dark ? '浅色模式' : '深色模式'" @click="toggleTheme"><Icon :name="state.dark?'Sun':'Moon'" :size="20"/></Button>
         <MessageBell v-if="monitor"/>
         <Button v-if="endSession" variant="icon" label="退出登录" icon="LogOut" :busy="signingOut" @click="endSession"/>
@@ -142,7 +144,9 @@ function closeMenu() {
 .nav-group small {margin-left:auto;font-size:var(--text-xs)}
 .side-device>div {min-width:0}
 .side-version,.side-commit {white-space:nowrap}
-.side-commit code {font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:var(--text-xs);padding:1px 5px;border-radius:4px;background:var(--soft);color:var(--secondary);line-height:1.35}
+.commit-link {display:inline;color:inherit}
+.side-commit code {font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:var(--text-xs);padding:1px 5px;border-radius:4px;background:var(--soft);color:var(--secondary);line-height:1.35;transition:color var(--motion-fast),background-color var(--motion-fast)}
+.commit-link:hover code {color:var(--accent);background:var(--wash)}
 @media(max-width:1240px){
   .side-device small {font-size:var(--text-xs)}
 }
